@@ -6,7 +6,7 @@ import { DELETE_EXPENSE } from './graphql/deleteExpenseMutation'
 import { CREATE_EXPENSE } from './graphql/createExpenseMutation'
 import { UPDATE_EXPENSE } from './graphql/updateExpenseMutation'
 import { UPDATE_EXPENSE_IMAGES } from './graphql/updateExpenseImagesMutation'
-import { ExpenseModel, IExpenseFilter } from '@/models/ExpenseModel'
+import { ExpenseModel, ICreateExpense, IExpenseFilter } from '@/models/ExpenseModel'
 
 export const expenseService = {
   get: async (id: number): Promise<ExpenseModel | null> => {
@@ -24,7 +24,7 @@ export const expenseService = {
     })
     return data?.findExpenses || null
   },
-  create: async (payload: Partial<ExpenseModel>): Promise<ExpenseModel | undefined> => {
+  create: async (payload: Partial<ICreateExpense>): Promise<ExpenseModel | undefined> => {
     const { data } = await apolloClient.mutate<{ createExpense: ExpenseModel }>({
       mutation: CREATE_EXPENSE,
       variables: {

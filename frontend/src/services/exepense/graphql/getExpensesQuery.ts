@@ -12,6 +12,21 @@ export const GET_EXPENSES = gql`
           id
           url
         }
+        apartment {
+      id
+      floor
+      number
+      bedrooms
+      bathrooms
+      squareMeters
+      pricePerDay
+      status
+      images {
+        id
+        url
+        isPrimary
+      }
+        }
         category
         description
         createdAt
