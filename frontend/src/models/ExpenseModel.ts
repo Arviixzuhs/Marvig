@@ -25,6 +25,10 @@ export interface ExpenseModel {
   updatedAt: Date
 }
 
+export interface ICreateExpense extends ExpenseModel {
+  updateApartmentStatusToMaintenance?: boolean
+}
+
 export interface IExpenseFilter extends IPaginationFilter {
   search?: string
   apartmentId?: number
