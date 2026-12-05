@@ -9,5 +9,4 @@ export class ExpenseDto {
   description?: string
   apartmentId?: number
   paymentMethod?: PaymentMethod
-  updateApartmentStatusToMaintenance?: boolean
 }
