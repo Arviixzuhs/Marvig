@@ -39,7 +39,7 @@ const handleError = (error: any) => {
     window.location.href = '/'
   }
 
-  if (error && error.status !== 404) {
+  if (error && error.status !== 404 && error.status !== 500) {
     let errorMessage = ''
 
     if (error.response?.data?.message) {

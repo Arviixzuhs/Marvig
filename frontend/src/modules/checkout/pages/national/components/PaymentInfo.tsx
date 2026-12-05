@@ -1,15 +1,15 @@
 import React from 'react'
 import { RootState } from '@/store'
-import { Copy, Check, Smartphone, Landmark } from 'lucide-react'
+import { DatePicker } from '@heroui/date-picker'
+import { companyInfo } from '@/constants'
+import { I18nProvider } from '@react-aria/i18n'
 import { PaymentMethod } from '@/models/PaymentModel'
 import { Card, CardBody } from '@heroui/card'
 import { Input, Textarea } from '@heroui/input'
-import { DatePicker } from '@heroui/date-picker'
-import { I18nProvider } from '@react-aria/i18n'
-import { parseDate, today, getLocalTimeZone } from '@internationalized/date'
-import { companyInfo } from '@/constants'
 import { setCheckoutFormData } from '@/features/checkoutSlice'
 import { useDispatch, useSelector } from 'react-redux'
+import { parseDate, today, getLocalTimeZone } from '@internationalized/date'
+import { Copy, Check, CreditCard, Smartphone, Landmark } from 'lucide-react'
 
 interface PaymentField {
   key: string
@@ -90,6 +90,11 @@ const PAYMENT_INFO: Partial<Record<PaymentMethod, PaymentMethodConfig>> = {
       },
     ],
   },
+  [PaymentMethod.STRIPE]: {
+    label: 'Tarjeta (Stripe)',
+    icon: <CreditCard size={20} className='text-primary-500' />,
+    fields: [],
+  },
 }
 
 const DEFAULT_PAYMENT_METHOD = PaymentMethod.PAGO_MOVIL
@@ -106,6 +111,7 @@ export const PaymentInfo = () => {
 
   const currentMethod = (checkout.formData?.['paymentMethod'] || '') as PaymentMethod | ''
   const currentConfig = currentMethod ? PAYMENT_INFO[currentMethod] : undefined
+  const isManualPayment = (currentConfig?.fields.length ?? 0) > 0
 
   const handleChange = (name: string, value: string) => {
     dispatch(setCheckoutFormData({ name, value }))
@@ -121,7 +127,6 @@ export const PaymentInfo = () => {
     }
   }
 
-  // Fecha guardada en el store como "YYYY-MM-DD"
   const storedDate = String(checkout.formData?.['paymentDate'] || '')
   const dateValue = React.useMemo(() => {
     try {
@@ -167,7 +172,19 @@ export const PaymentInfo = () => {
         </div>
       </div>
 
-      {currentConfig && (
+      {currentMethod === PaymentMethod.STRIPE && (
+        <div className='bg-muted/40 border border-border rounded-xl p-3 sm:p-5 space-y-2 animate-appearance-in'>
+          <h3 className='text-sm font-bold text-foreground tracking-tight'>
+            Pago con tarjeta
+          </h3>
+          <p className='text-sm text-muted-foreground leading-relaxed'>
+            Al confirmar, serás redirigido a Stripe para completar el pago de forma segura con tu
+            tarjeta. Tu reserva quedará confirmada automáticamente una vez realizado el pago.
+          </p>
+        </div>
+      )}
+
+      {isManualPayment && currentConfig && (
         <div className='bg-muted/40 border border-border rounded-xl p-3 sm:p-5 space-y-3 sm:space-y-4 animate-appearance-in'>
           <h3 className='text-sm font-bold text-foreground tracking-tight'>
             Información para realizar el pago manual:
@@ -189,7 +206,7 @@ export const PaymentInfo = () => {
         </div>
       )}
 
-      {currentMethod && (
+      {isManualPayment && (
         <div className='flex flex-col gap-5 animate-appearance-in'>
           <div className='grid grid-cols-1 md:grid-cols-2 gap-5 md:gap-4'>
             <Input

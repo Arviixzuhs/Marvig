@@ -44,6 +44,22 @@ export class PrismaPaymentRepositoryAdapter implements PaymentRepositoryPort {
     return this.paymentMapper.modelToDomain(updatedPayment)
   }
 
+  async update(id: number, data: Partial<CreatePaymentDto>): Promise<PaymentModel> {
+    const updatedPayment = await this.prisma.payment.update({
+      where: { id },
+      data: {
+        date: data.date,
+        amount: data.amount,
+        method: data.method,
+        status: data.status,
+        reference: data.reference,
+        description: data.description,
+      },
+    })
+
+    return this.paymentMapper.modelToDomain(updatedPayment)
+  }
+
   async findPayments(filters: PaymentFilterDto): Promise<PaymentPage> {
     const query = new PaymentSpecificationBuilder()
       .withSearch(filters.search)
