@@ -32,10 +32,7 @@ export class CreateExpenseUseCase {
     const createdExpense = await this.expenseRepository.createExpense(rest)
 
     if (updateApartmentStatusToMaintenance && data.apartmentId) {
-      await this.apartmentRepository.updateStatus(
-        data.apartmentId,
-        ApartmentStatusEnum.MAINTENANCE,
-      )
+      await this.apartmentRepository.updateStatus(data.apartmentId, ApartmentStatusEnum.MAINTENANCE)
     }
 
     return createdExpense

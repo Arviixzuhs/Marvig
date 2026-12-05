@@ -42,7 +42,7 @@ config()
     {
       provide: 'ApartmentRepository',
       useClass: PrismaApartmentRepositoryAdapter,
-    }
+    },
   ],
   exports: [
     FindExpenseUseCase,
@@ -54,4 +54,4 @@ config()
     GetExpensesPerformanceUseCase,
   ],
 })
-export class ExpenseApplicationModule { }
+export class ExpenseApplicationModule {}

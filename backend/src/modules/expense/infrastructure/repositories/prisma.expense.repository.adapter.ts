@@ -49,8 +49,8 @@ export class PrismaExpenseRepositoryAdapter implements ExpenseRepositoryPort {
         include: {
           apartment: {
             include: {
-              images: true
-            }
+              images: true,
+            },
           },
           employee: true,
           images: true,
