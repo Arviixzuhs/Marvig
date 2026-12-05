@@ -10,6 +10,7 @@ import { DeleteExpenseUseCase } from './usecases/delete-expense.usecase'
 import { UpdateExpenseImagesUseCase } from './usecases/update-expense-image.usecase'
 import { GetExpensesPerformanceUseCase } from './usecases/get-expense-performance.usecase'
 import { PrismaExpenseRepositoryAdapter } from '@/modules/expense/infrastructure/repositories/prisma.expense.repository.adapter'
+import { PrismaApartmentRepositoryAdapter } from '@/modules/apartment/infrastructure/repositories/prisma.apartment.repository.adapter'
 import { PrismaExpenseImageRepositoryAdapter } from '@/modules/expense/infrastructure/repositories/prisma.expense-image.repository.adapter'
 
 config()
@@ -38,6 +39,10 @@ config()
       provide: 'ExpenseRepository',
       useClass: PrismaExpenseRepositoryAdapter,
     },
+    {
+      provide: 'ApartmentRepository',
+      useClass: PrismaApartmentRepositoryAdapter,
+    }
   ],
   exports: [
     FindExpenseUseCase,
@@ -49,4 +54,4 @@ config()
     GetExpensesPerformanceUseCase,
   ],
 })
-export class ExpenseApplicationModule {}
+export class ExpenseApplicationModule { }
