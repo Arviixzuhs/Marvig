@@ -25,7 +25,7 @@ export interface ExpenseModel {
   updatedAt: Date
 }
 
-export interface ICreateExpense extends ExpenseModel{
+export interface ICreateExpense extends ExpenseModel {
   updateApartmentStatusToMaintenance?: boolean
 }
 

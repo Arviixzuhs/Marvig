@@ -20,4 +20,4 @@ export const manageReservationSlice = createSlice({
   },
 })
 
-export const { setReservation, clearReservation  } = manageReservationSlice.actions
+export const { setReservation, clearReservation } = manageReservationSlice.actions

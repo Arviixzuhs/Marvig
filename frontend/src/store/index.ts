@@ -14,7 +14,7 @@ const appReducer = combineReducers({
   checkout: manageCheckoutSlice.reducer,
   appTable: manageAppTableSlice.reducer,
   apartment: manageApartmentSlice.reducer,
-  reservation: manageReservationSlice.reducer
+  reservation: manageReservationSlice.reducer,
 })
 
 const store = configureStore({
