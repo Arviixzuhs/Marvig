@@ -1,6 +1,7 @@
 import { UserRole } from '@/common/enums/user-role.enum'
 import { EmailService } from '@/common/utils/mail-sender.util'
 import { PaymentStatus } from '@/modules/payment/domain/enums/payment-status.enum'
+import { PaymentMethod } from '@/modules/payment/domain/enums/payment-method.enum'
 import { ReservationModel } from '@/modules/reservation/domain/models/reservation.model'
 import { ReservationStatus } from '@/modules/reservation/domain/enums/reservation-status.enum'
 import { UserRepositoryPort } from '@/modules/user/domain/repositories/user.repository.port'
@@ -80,7 +81,10 @@ export class CreateReservationUseCase {
     }
 
     const isAdmin = user.role === UserRole.ADMIN
-    const paymentStatus = isAdmin ? PaymentStatus.CONFIRMED : PaymentStatus.PENDING
+    const paymentStatus =
+      isAdmin && data.payment.method !== PaymentMethod.STRIPE
+        ? PaymentStatus.CONFIRMED
+        : PaymentStatus.PENDING
 
     let createdReservation: ReservationModel
     try {

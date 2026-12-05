@@ -1,3 +1,4 @@
+import { api } from '@/api/axios-client'
 import React from 'react'
 import toast from 'react-hot-toast'
 import Confetti from 'react-confetti'
@@ -101,9 +102,39 @@ export const NationalCheckoutPage = () => {
     }
   }
 
+  const handleStripeCheckout = async (payload: NonNullable<ReturnType<typeof getPayload>>) => {
+    try {
+      setLoading(true)
+      const { data } = await api.post('/stripe/create-session', {
+        ...payload,
+        payment: {
+          date: new Date().toISOString(),
+          method: PaymentMethod.STRIPE,
+          reference: 'Pago en línea (Stripe)',
+          description: 'Pago en línea con Stripe',
+        },
+      })
+
+      if (data?.url) {
+        window.location.href = data.url
+        return
+      }
+      toast.error('No se pudo obtener el enlace de pago.')
+    } catch {
+      refreshCalendar()
+    } finally {
+      setLoading(false)
+    }
+  }
+
   const handleFinalSubmit = async () => {
     const payload = getPayload()
     if (!payload) return
+
+    if (payload.payment?.method === PaymentMethod.STRIPE) {
+      await handleStripeCheckout(payload)
+      return
+    }
 
     try {
       setLoading(true)
@@ -148,7 +179,7 @@ export const NationalCheckoutPage = () => {
               currentStep={step}
               onStepChange={setStep}
               isLoading={isLoading}
-              submitButtonText={isLoading ? 'Procesando...' : 'Enviar'}
+              submitButtonText={isLoading ? 'Procesando...' : 'Continuar'}
               onFinalSubmit={handleFinalSubmit}
               showSecondaryButton={step > 1}
             />
