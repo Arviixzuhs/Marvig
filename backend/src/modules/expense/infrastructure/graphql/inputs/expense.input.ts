@@ -11,6 +11,7 @@ import {
   IsString,
   MaxLength,
   IsOptional,
+  IsBoolean,
 } from 'class-validator'
 
 @InputType()
@@ -38,6 +39,11 @@ export class ExpenseInput {
   @IsInt({ message: 'El ID del apartamento debe ser un número entero' })
   @IsOptional()
   apartmentId?: number
+
+  @Field(() => Boolean, { nullable: true })
+  @IsBoolean({ message: 'El campo debe ser un valor booleano' })
+  @IsOptional()
+  updateApartmentStatusToMaintenance?: boolean
 
   @Field(() => Int, { nullable: true })
   @Type(() => Number)

@@ -47,7 +47,11 @@ export class PrismaExpenseRepositoryAdapter implements ExpenseRepositoryPort {
       this.prisma.expense.findMany({
         ...query,
         include: {
-          apartment: true,
+          apartment: {
+            include: {
+              images: true,
+            },
+          },
           employee: true,
           images: true,
         },
