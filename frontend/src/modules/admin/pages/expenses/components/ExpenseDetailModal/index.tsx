@@ -3,7 +3,7 @@ import { ExpenseModel } from '@/models/ExpenseModel'
 import { ApartmentMiniCard } from '@/components/ApartmentMiniCard'
 import { toggleViewItemModal } from '@/features/appTableSlice'
 import { useDispatch, useSelector } from 'react-redux'
-import { Calendar, DollarSign, FileText, Tag } from 'lucide-react'
+import { Calendar, DollarSign, FileText, ImageIcon, Tag } from 'lucide-react'
 import {
   Chip,
   Modal,
@@ -136,6 +136,40 @@ export const ExpenseDetailModal = ({ expense }: ExpenseDetailModalProps) => {
                   <p className='text-xs text-muted-foreground italic opacity-80'>
                     Este gasto no está asociado a ningún apartamento.
                   </p>
+                )}
+              </div>
+
+              <div className='flex flex-col gap-3'>
+                <div className='flex flex-col gap-2'>
+                  <span className='text-sm font-medium text-muted-foreground'>Imágenes</span>
+                  <Divider className='bg-border' />
+                </div>
+                {expense.images && expense.images.length > 0 ? (
+                  <div className='grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3 bg-default-50 border border-default-100/50 p-4 rounded-xl'>
+                    {expense.images.map((image, index) => (
+                      <a
+                        key={image.id}
+                        href={image.url}
+                        target='_blank'
+                        rel='noreferrer'
+                        className='group relative aspect-square overflow-hidden rounded-lg border border-default-200 bg-default-100'
+                      >
+                        <img
+                          src={image.url}
+                          alt={`Imagen ${index + 1} del gasto #${expense.id}`}
+                          loading='lazy'
+                          className='h-full w-full object-cover transition-transform duration-200 group-hover:scale-105'
+                        />
+                      </a>
+                    ))}
+                  </div>
+                ) : (
+                  <div className='flex items-center gap-2 bg-default-50 border border-default-100/50 p-4 rounded-xl'>
+                    <ImageIcon className='w-4 h-4 text-muted-foreground shrink-0' />
+                    <p className='text-xs text-muted-foreground italic opacity-80'>
+                      Este gasto no tiene imágenes adjuntas.
+                    </p>
+                  </div>
                 )}
               </div>
             </ModalBody>
