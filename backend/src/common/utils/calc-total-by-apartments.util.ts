@@ -1,5 +1,6 @@
 import { SeasonModel } from '@/modules/season/domain/models/season.model'
 import { ApartmentModel } from '@/modules/apartment/domain/models/apartment.model'
+import { PromotionModel } from '@/modules/promotion/domain/models/promotion.model'
 import { AdjustmentUnit } from '@/modules/season/domain/enums/adjustment-unit.enum'
 import { PromotionTypeEnum } from '@/modules/promotion/domain/enums/promotion-type.enum'
 import { PriceModifierType } from '@/modules/season/domain/enums/price-modifier-type.enum'
@@ -62,7 +63,7 @@ const applySeason = (price: number, season: SeasonModel): number => {
   return Math.max(0, season.action === PriceModifierType.INCREASE ? price + delta : price - delta)
 }
 
-const applyPromotion = (price: number, promotion: ApartmentModel['promotion']): number => {
+const applyPromotion = (price: number, promotion: PromotionModel): number => {
   if (!promotion) return price
 
   const promotionValue = Number(promotion.value)
