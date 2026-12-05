@@ -1,5 +1,5 @@
-import { ExpenseDto } from '@/modules/expense/application/dto/expense.dto'
 import { ExpenseModel } from '@/modules/expense/domain/models/expense.model'
+import { CreateExpenseDto } from '@/modules/expense/application/dto/create-expense.dto'
 import { ApartmentStatusEnum } from '@/modules/apartment/domain/enums/apartment-status.enum'
 import { ExpenseRepositoryPort } from '@/modules/expense/domain/repositories/expense.repository.port'
 import { ApartmentRepositoryPort } from '@/modules/apartment/domain/repositories/apartment.repository.port'
@@ -15,8 +15,10 @@ export class CreateExpenseUseCase {
     private readonly apartmentRepository: ApartmentRepositoryPort,
   ) {}
 
-  async execute(data: ExpenseDto): Promise<ExpenseModel> {
-    if (data.updateApartmentStatusToMaintenance) {
+  async execute(data: CreateExpenseDto): Promise<ExpenseModel> {
+    const { updateApartmentStatusToMaintenance, ...rest } = data
+
+    if (updateApartmentStatusToMaintenance) {
       if (!data.apartmentId) {
         throw new BadRequestException(
           'El ID del apartamento es obligatorio cuando se solicita cambiar su estado a mantenimiento.',
@@ -27,9 +29,9 @@ export class CreateExpenseUseCase {
       if (!exists) throw new NotFoundException('Apartamento no encontrado')
     }
 
-    const createdExpense = await this.expenseRepository.createExpense(data)
+    const createdExpense = await this.expenseRepository.createExpense(rest)
 
-    if (data.updateApartmentStatusToMaintenance && data.apartmentId) {
+    if (updateApartmentStatusToMaintenance && data.apartmentId) {
       await this.apartmentRepository.updateStatus(
         data.apartmentId,
         ApartmentStatusEnum.MAINTENANCE,
