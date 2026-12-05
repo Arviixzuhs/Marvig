@@ -11,6 +11,7 @@ export interface AutocompleteProps<T extends { id: number; name: string }> {
   fetchItems: (search: string) => Promise<T[]>
   formDataKey: string
   placeholder?: string
+  isDisabled?: boolean
 }
 
 export interface AutocompleteChip {
@@ -24,6 +25,7 @@ export const Autocomplete = <T extends { id: number; name: string }>({
   fetchItems,
   formDataKey,
   placeholder,
+  isDisabled,
 }: AutocompleteProps<T>) => {
   const dispatch = useDispatch()
   const table = useSelector((state: RootState) => state.appTable)
@@ -67,6 +69,7 @@ export const Autocomplete = <T extends { id: number; name: string }>({
       <div className='flex w-full flex-wrap md:flex-nowrap gap-4'>
         <AutocompleteHeroUI<T>
           label={label}
+          isDisabled={isDisabled}
           listboxProps={{
             emptyContent: 'Sin resultados.',
           }}
