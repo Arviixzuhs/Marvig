@@ -17,6 +17,7 @@ export interface ExpenseModel {
   amount: number
   employee?: EmployeeModel
   apartment?: ApartmentModel
+  images?: IExpenseImage[]
   category: ExpenseCategory
   description?: string | null
   apartmentId?: number | null
