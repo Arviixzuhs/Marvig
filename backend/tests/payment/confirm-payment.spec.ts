@@ -4,7 +4,7 @@ import { PaymentStatus } from '@/modules/payment/domain/enums/payment-status.enu
 import { PaymentRepositoryPort } from '@/modules/payment/domain/repositories/payment.repository.port'
 import { UpdatePaymentStatusUseCase } from '@/modules/payment/application/usecases/update-payment-status.usecase'
 
-describe('C.P-04 - Registro y verificación de pagos de reservas', () => {
+describe('Registro y verificación de pagos de reservas', () => {
   let useCase: UpdatePaymentStatusUseCase
   let existsByIdMock: jest.Mock
   let updateStatusMock: jest.Mock

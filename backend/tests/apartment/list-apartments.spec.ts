@@ -12,7 +12,7 @@ const buildPage = (apartments = [buildApartment()]) => ({
   rowsPerPage: apartments.length,
 })
 
-describe('C.P-02 - Listar apartamentos (catálogo público)', () => {
+describe('Listar apartamentos (catálogo público)', () => {
   let useCase: FindApartmentsUseCase
   let findApartmentsMock: jest.Mock
 
