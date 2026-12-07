@@ -23,7 +23,7 @@ import {
 const APARTMENT_PRICE_PER_DAY = 50
 const RESERVATION_TOTAL = 200
 
-describe('C.P-07 - Control anti-sobreventa (overbooking)', () => {
+describe('Control anti-sobreventa (overbooking)', () => {
   let useCase: CreateReservationUseCase
   let findUserMock: jest.Mock
   let findApartmentsMock: jest.Mock

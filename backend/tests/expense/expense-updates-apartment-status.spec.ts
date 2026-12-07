@@ -8,7 +8,7 @@ import { ApartmentRepositoryPort } from '@/modules/apartment/domain/repositories
 import { buildApartment, buildExpense } from '../support/factories'
 import { BadRequestException, NotFoundException } from '@nestjs/common'
 
-describe('C.P-06 - Incidencia crítica actualiza el estado del inventario', () => {
+describe('Incidencia crítica actualiza el estado del inventario', () => {
   let useCase: CreateExpenseUseCase
   let createExpenseMock: jest.Mock
   let existsByIdMock: jest.Mock

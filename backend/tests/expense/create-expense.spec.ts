@@ -6,7 +6,7 @@ import { CreateExpenseUseCase } from '@/modules/expense/application/usecases/cre
 import { ExpenseRepositoryPort } from '@/modules/expense/domain/repositories/expense.repository.port'
 import { ApartmentRepositoryPort } from '@/modules/apartment/domain/repositories/apartment.repository.port'
 
-describe('C.P-05 - Registro de egresos', () => {
+describe('Registro de egresos', () => {
   let useCase: CreateExpenseUseCase
   let createExpenseMock: jest.Mock
   let updateStatusMock: jest.Mock

@@ -12,7 +12,7 @@ import {
 
 const BASE_TOTAL = 200
 
-describe('C.P-08 - Cotización de tarifas dinámicas y promociones', () => {
+describe('Cotización de tarifas dinámicas y promociones', () => {
   let useCase: CalculateReservationTotalUseCase
   let findApartmentsMock: jest.Mock
   let findOverlappingSeasonsMock: jest.Mock
