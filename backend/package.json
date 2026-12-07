@@ -91,14 +91,17 @@
       "json",
       "ts"
     ],
-    "rootDir": "src",
+    "rootDir": "tests",
     "testRegex": ".*\\.spec\\.ts$",
     "moduleNameMapper": {
-      "^@/(.*)$": "<rootDir>/$1",
+      "^@/(.*)$": "<rootDir>/../src/$1",
       "^generated/(.*)$": "<rootDir>/../generated/$1"
     },
     "transform": {
-      "^.+\\.(t|j)s$": "ts-jest"
+      "^.+\\.(t|j)s$": [
+        "ts-jest",
+        { "tsconfig": "<rootDir>/../tsconfig.json" }
+      ]
     },
     "collectCoverageFrom": [
       "**/*.(t|j)s"
