@@ -123,7 +123,9 @@ export class StripeController {
       case 'checkout.session.async_payment_succeeded': {
         const session = event.data.object as Stripe.Checkout.Session
         if (session.payment_status !== 'paid') {
-          console.log(`Sesión ${session.id} completada sin pago confirmado aún (${session.payment_status})`)
+          console.log(
+            `Sesión ${session.id} completada sin pago confirmado aún (${session.payment_status})`,
+          )
           break
         }
         try {

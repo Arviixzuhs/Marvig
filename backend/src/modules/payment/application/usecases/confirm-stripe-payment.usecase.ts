@@ -26,7 +26,8 @@ export class ConfirmStripePaymentUseCase {
     const reservation = await this.reservationRepository.findReservationById(reservationId)
     if (!reservation) throw new NotFoundException('Reserva no encontrada.')
 
-    const amount = session.amount_total != null ? session.amount_total / 100 : reservation.totalPrice
+    const amount =
+      session.amount_total != null ? session.amount_total / 100 : reservation.totalPrice
     const description = `Pago en línea (Stripe) - Session ID: ${session.id}`
 
     const { content: payments } = await this.paymentRepository.findPayments({
