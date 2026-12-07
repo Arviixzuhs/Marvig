@@ -1,11 +1,11 @@
 import React from 'react'
 import { RootState } from '@/store'
 import { DatePicker } from '@heroui/date-picker'
-import { companyInfo } from '@/constants'
 import { I18nProvider } from '@react-aria/i18n'
 import { PaymentMethod } from '@/models/PaymentModel'
 import { Card, CardBody } from '@heroui/card'
 import { Input, Textarea } from '@heroui/input'
+import { companyInfo, ENV } from '@/constants'
 import { setCheckoutFormData } from '@/features/checkoutSlice'
 import { useDispatch, useSelector } from 'react-redux'
 import { parseDate, today, getLocalTimeZone } from '@internationalized/date'
@@ -99,9 +99,13 @@ const PAYMENT_INFO: Partial<Record<PaymentMethod, PaymentMethodConfig>> = {
 
 const DEFAULT_PAYMENT_METHOD = PaymentMethod.PAGO_MOVIL
 
-const paymentMethods = (Object.entries(PAYMENT_INFO) as [PaymentMethod, PaymentMethodConfig][]).map(
-  ([value, config]) => ({ value, label: config.label, icon: config.icon }),
+const STRIPE_ENABLED = ENV['VITE_STRIPE_ENABLED'] === 'true'
+
+const paymentMethods = (
+  Object.entries(PAYMENT_INFO) as [PaymentMethod, PaymentMethodConfig][]
 )
+  .filter(([value]) => STRIPE_ENABLED || value !== PaymentMethod.STRIPE)
+  .map(([value, config]) => ({ value, label: config.label, icon: config.icon }))
 
 export const PaymentInfo = () => {
   const dispatch = useDispatch()
