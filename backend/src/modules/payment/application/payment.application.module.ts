@@ -7,6 +7,7 @@ import { FindPaymentsUseCase } from './usecases/find-payments.usecase'
 import { CreatePaymentUseCase } from './usecases/create-payment.usecase'
 import { UpdatePaymentStatusUseCase } from './usecases/update-payment-status.usecase'
 import { GetPaymentsPerformanceUseCase } from './usecases/get-payments-performance.usercase'
+import { ConfirmStripePaymentUseCase } from './usecases/confirm-stripe-payment.usecase'
 import { PrismaExpenseRepositoryAdapter } from '@/modules/expense/infrastructure/repositories/prisma.expense.repository.adapter'
 import { PrismaPaymentRepositoryAdapter } from '@/modules/payment/infrastructure/repositories/prisma.payment.repository.adapter'
 import { PrismaReservationRepositoryAdapter } from '@/modules/reservation/infrastructure/repositories/prisma.reservation.repository.adapter'
@@ -27,6 +28,7 @@ config()
     CreatePaymentUseCase,
     UpdatePaymentStatusUseCase,
     GetPaymentsPerformanceUseCase,
+    ConfirmStripePaymentUseCase,
     {
       provide: 'PaymentRepository',
       useClass: PrismaPaymentRepositoryAdapter,
@@ -46,6 +48,7 @@ config()
     CreatePaymentUseCase,
     UpdatePaymentStatusUseCase,
     GetPaymentsPerformanceUseCase,
+    ConfirmStripePaymentUseCase,
   ],
 })
 export class PaymentApplicationModule {}

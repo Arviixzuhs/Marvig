@@ -34,6 +34,7 @@ jobs:
           VITE_GOOGLE_CLIENT_ID: ${{ vars.VITE_GOOGLE_CLIENT_ID }}
           VITE_DOMAIN: ${{ vars.VITE_DOMAIN }}
           VITE_SERVER_MODE: ${{ vars.VITE_SERVER_MODE }}
+          VITE_STRIPE_ENABLED: ${{ vars.VITE_STRIPE_ENABLED }}
         run: |
           {
             echo "VITE_SERVER_API=$VITE_SERVER_API"
@@ -41,6 +42,7 @@ jobs:
             echo "VITE_GOOGLE_CLIENT_ID=$VITE_GOOGLE_CLIENT_ID"
             echo "VITE_DOMAIN=$VITE_DOMAIN"
             echo "VITE_SERVER_MODE=$VITE_SERVER_MODE"
+            echo "VITE_STRIPE_ENABLED=$VITE_STRIPE_ENABLED"
           } > .env.production
           echo ".env.production generado para el build"
 

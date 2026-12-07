@@ -4,6 +4,7 @@ import { CreatePaymentDto } from '@/modules/payment/application/dto/create-payme
 import { PaymentFilterDto } from '@/modules/payment/application/dto/payment-filter.dto'
 
 export interface PaymentRepositoryPort {
+  update(id: number, data: Partial<CreatePaymentDto>): Promise<PaymentModel>
   existsById(paymentId: number): Promise<boolean>
   findPayment(paymentId: number): Promise<PaymentModel | null>
   findPayments(filters: PaymentFilterDto): Promise<PaymentPage>
