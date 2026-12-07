@@ -24,6 +24,7 @@ import {
   RawBodyRequest,
   BadRequestException,
   ForbiddenException,
+  ServiceUnavailableException,
 } from '@nestjs/common'
 
 config()
@@ -31,15 +32,27 @@ config()
 @Controller('stripe')
 @ApiBearerAuth()
 export class StripeController {
-  private stripe: Stripe
+  private stripeClient?: Stripe
 
   constructor(
     private readonly createReservationUseCase: CreateReservationUseCase,
     private readonly findReservationsUseCase: FindReservationsUseCase,
     private readonly confirmStripePaymentUseCase: ConfirmStripePaymentUseCase,
     private readonly updateReservationStatusUseCase: UpdateReservationStatusUseCase,
-  ) {
-    this.stripe = new Stripe(process.env.STRIPE_SECRET_KEY)
+  ) {}
+
+  private get stripe(): Stripe {
+    if (process.env.STRIPE_ENABLED !== 'true') {
+      throw new ServiceUnavailableException(
+        'El pago con tarjeta (Stripe) no está disponible temporalmente.',
+      )
+    }
+
+    if (!this.stripeClient) {
+      this.stripeClient = new Stripe(process.env.STRIPE_SECRET_KEY)
+    }
+
+    return this.stripeClient
   }
 
   @Post('create-session')
