@@ -1,88 +1,86 @@
 import React from 'react'
 import { Or } from '@/modules/auth/components/Or'
-import { AuthForm } from '@/modules/auth/components/AuthInputForm'
 import { AuthBody } from '@/modules/auth/components/AuthBody'
+import { AuthForm } from '@/modules/auth/components/AuthInputForm'
 import { setMyUser } from '@/features/userSlice'
-import { AuthFooter } from '@/modules/auth/components/AuthFooter'
 import { AuthHeader } from '@/modules/auth/components/AuthHeader'
+import { AuthFooter } from '@/modules/auth/components/AuthFooter'
 import { AuthSubmit } from '@/modules/auth/components/AuthSubmit'
-import { useNavigate } from 'react-router-dom'
 import { useDispatch } from 'react-redux'
+import { useNavigate } from 'react-router-dom'
 import { authService } from '@/modules/auth/services'
+import type { IAuthLoginUser } from '@/modules/auth/services/interfaces'
 import { AuthLoginOptions } from '@/modules/auth/components/AuthLoginOptions'
 import { ContinueWithGoogle } from '@/modules/auth/components/ContinueWithGoogle'
-import type { IAuthLoginUser } from '@/modules/auth/services/interfaces'
+
+type LoginField = keyof IAuthLoginUser
+type LoginErrors = Record<LoginField, string>
+
+const REQUIRED_MESSAGES: Record<LoginField, string> = {
+  email: 'Por favor, ingresa tu correo electrónico.',
+  password: 'Por favor, ingresa tu contraseña.',
+}
+
+const LOGIN_INPUTS = [
+  {
+    label: 'Email',
+    name: 'email' as const,
+    type: 'text',
+    placeholder: 'Ingresa tu correo electrónico',
+  },
+  {
+    label: 'Contraseña',
+    name: 'password' as const,
+    type: 'password',
+    placeholder: 'Ingresa tu contraseña',
+  },
+]
+
+const validateField = (name: LoginField, value: string): string =>
+  value.trim() === '' ? REQUIRED_MESSAGES[name] : ''
+
+const validateForm = (values: IAuthLoginUser): LoginErrors => ({
+  email: validateField('email', values.email),
+  password: validateField('password', values.password),
+})
 
 export const LoginPage = () => {
   const navigate = useNavigate()
   const dispatch = useDispatch()
+
   const [data, setData] = React.useState<IAuthLoginUser>({
     email: '',
     password: '',
   })
 
-  const [errors, setErrors] = React.useState<{ [key: string]: string }>({
+  const [errors, setErrors] = React.useState<LoginErrors>({
     email: '',
     password: '',
   })
 
   const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value } = e.target
-    setData({
-      ...data,
-      [name]: value,
-    })
+    const field = name as LoginField
 
-    handleValidation(name, value)
-  }
+    setData((prev) => ({
+      ...prev,
+      [field]: value,
+    }))
 
-  const loginInputs = [
-    {
-      label: 'Email',
-      name: 'email',
-      type: 'text',
-      placeholder: 'Ingresa tu nombre de usuario',
-    },
-    {
-      label: 'Contraseña',
-      name: 'password',
-      type: 'password',
-      placeholder: 'Ingresa tu contraseña',
-    },
-  ]
-
-  const handleValidation = (name: string, value: string) => {
-    let newErrors = { ...errors }
-
-    switch (name) {
-      case 'username':
-        if (value.trim() === '') {
-          newErrors['username'] = 'Por favor, ingresa tu nombre de usuario.'
-        } else {
-          newErrors['username'] = ''
-        }
-        break
-      case 'password':
-        if (value.trim() === '') {
-          newErrors['password'] = 'Por favor, ingresa tu contraseña.'
-        } else {
-          newErrors['password'] = ''
-        }
-        break
-      default:
-        break
-    }
-    setErrors(newErrors)
+    setErrors((prev) => ({
+      ...prev,
+      [field]: validateField(field, value),
+    }))
   }
 
   const handleLogin = async (e: React.FormEvent<HTMLFormElement>): Promise<void> => {
     e.preventDefault()
 
-    if (data.email.trim() === '' || data.password.trim() === '') {
-      setErrors({
-        username: data.email.trim() === '' ? 'Por favor, ingresa tu nombre de usuario.' : '',
-        password: data.password.trim() === '' ? 'Por favor, ingresa tu contraseña.' : '',
-      })
+    const formErrors = validateForm(data)
+    const hasErrors = Object.values(formErrors).some(Boolean)
+
+    if (hasErrors) {
+      setErrors(formErrors)
       return
     }
 
@@ -91,13 +89,13 @@ export const LoginPage = () => {
       const { user } = response.data
       dispatch(setMyUser(user))
       navigate('/')
-    } catch (error) {}
+    } catch {}
   }
 
   return (
     <AuthBody onSubmit={handleLogin}>
       <AuthHeader title='¡Hola! Bienvenido' description='' />
-      <AuthForm inputs={loginInputs} handleChange={handleChange} errors={errors} />
+      <AuthForm inputs={LOGIN_INPUTS} handleChange={handleChange} errors={errors} />
       <AuthLoginOptions />
       <AuthSubmit label='Iniciar sesión' />
       <Or />
