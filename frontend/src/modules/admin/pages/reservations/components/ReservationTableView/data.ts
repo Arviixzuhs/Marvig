@@ -150,7 +150,7 @@ export const modalInputs: ModalInput[] = [
       { label: 'Stripe', value: PaymentMethod.STRIPE },
       { label: 'Pago Móvil', value: PaymentMethod.PAGO_MOVIL },
       { label: 'Tarjeta de Débito', value: PaymentMethod.DEBIT_CARD },
-      { label: 'Tarjeta de Crédito', value: PaymentMethod.CREDID_CARD },
+      { label: 'Tarjeta de Crédito', value: PaymentMethod.CREDIT_CARD },
       { label: 'Transferencia Bancaria', value: PaymentMethod.BANK_TRANSFER },
     ],
   },

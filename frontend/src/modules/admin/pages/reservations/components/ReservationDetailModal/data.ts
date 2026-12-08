@@ -50,6 +50,6 @@ export const paymentMethodLabels: Record<PaymentMethod, string> = {
   [PaymentMethod.STRIPE]: 'Stripe',
   [PaymentMethod.PAGO_MOVIL]: 'Pago Móvil',
   [PaymentMethod.DEBIT_CARD]: 'Tarjeta de Débito',
-  [PaymentMethod.CREDID_CARD]: 'Tarjeta de Crédito',
+  [PaymentMethod.CREDIT_CARD]: 'Tarjeta de Crédito',
   [PaymentMethod.BANK_TRANSFER]: 'Transferencia Bancaria',
 }
