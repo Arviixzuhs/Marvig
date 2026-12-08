@@ -10,13 +10,15 @@ export class ReservationModel {
   userId?: number
   endDate: Date
   startDate: Date
-  createdAt?: Date
   persons?: number
+  createdAt?: Date
+  totalPrice: number
   clientName?: string
   clientEmail?: string
   clientPhone?: string
   updatedAt?: Date
-  totalPrice: number
+  expiresAt?: Date | null
   payments?: PaymentModel[]
   apartments?: ApartmentModel[]
+  adminReminderSentAt?: Date | null
 }

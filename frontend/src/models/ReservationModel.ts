@@ -6,6 +6,7 @@ import { PaymentModel } from './PaymentModel'
 export enum ReservationStatus {
   FAILED = 'FAILED',
   PENDING = 'PENDING',
+  EXPIRED = 'EXPIRED',
   CONFIRMED = 'CONFIRMED',
   CANCELLED = 'CANCELLED',
   COMPLETED = 'COMPLETED',
