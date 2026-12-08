@@ -38,7 +38,6 @@ export const LoginModal = ({ title = '¡Hola! Bienvenido' }: LoginModalProps) =>
 
     switch (name) {
       case 'email':
-      case 'username':
         if (value.trim() === '') {
           newErrors['email'] = 'Por favor, ingresa tu correo electrónico.'
         } else {
