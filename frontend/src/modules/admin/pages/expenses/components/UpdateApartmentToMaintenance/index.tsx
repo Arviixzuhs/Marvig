@@ -40,19 +40,9 @@ export const UpdateApartmentToMaintenance = () => {
         }}
       />
 
-      <div
-        className={`flex items-start justify-between gap-4 rounded-xl border p-4 transition-colors ${
-          isSelected
-            ? 'border-blue-500/40 bg-blue-50 dark:bg-blue-950/30'
-            : 'border-default-200 bg-default-50'
-        }`}
-      >
+      <div className='border-default-200 bg-default-50 flex items-start justify-between gap-4 rounded-xl border p-4 transition-colors'>
         <div className='flex items-start gap-3'>
-          <div
-            className={`mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors ${
-              isSelected ? 'bg-blue-600 text-white' : 'bg-default-200 text-default-600'
-            }`}
-          >
+          <div className='bg-default-200 text-default-600 mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-lg transition-colors'>
             <Wrench size={18} />
           </div>
 
