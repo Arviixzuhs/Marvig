@@ -17,7 +17,7 @@ export const tableColumns: TableColumnInterface[] = [
       [PaymentMethod.STRIPE]: { label: 'Stripe', color: '#635BFF' },
       [PaymentMethod.PAGO_MOVIL]: { label: 'Pago Móvil', color: '#8B5CF6' },
       [PaymentMethod.DEBIT_CARD]: { label: 'T. Débito', color: '#3B82F6' },
-      [PaymentMethod.CREDID_CARD]: { label: 'T. Crédito', color: '#1E40AF' },
+      [PaymentMethod.CREDIT_CARD]: { label: 'T. Crédito', color: '#1E40AF' },
       [PaymentMethod.BANK_TRANSFER]: { label: 'Transferencia', color: '#10B981' },
     },
   },
