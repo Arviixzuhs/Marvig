@@ -81,7 +81,8 @@ export class UpdatePaymentStatusUseCase {
 
     await this.notificationRepository.createNotification({
       title: 'Reserva reactivada',
-      body: `Tu pago de la reserva #${reservation.id} fue verificado y la reserva quedó confirmada.`,
+      body:
+        `Tu pago de la reserva #${reservation.id} fue verificado y la reserva quedó confirmada.`,
       type: NotificationType.PAYMENT_ACTIVITY,
       status: NotificationStatus.UNREAD,
       userId: reservation.userId,
