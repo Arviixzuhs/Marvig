@@ -167,7 +167,9 @@ export class MarvigAIService {
         })
 
         for (const call of toolCalls) {
-          if (signal.aborted) break // no ejecutar más tools si ya se canceló
+          // no ejecutar más tools si ya se canceló
+          if (signal.aborted) break
+
           const result = await this.executeTool(call.name, call.args)
           messages.push({
             role: 'tool',
