@@ -180,6 +180,7 @@ enum ReservationStatus {
   CONFIRMED
   CANCELLED
   COMPLETED
+  EXPIRED
 }
 
 enum RentalType {
@@ -213,7 +214,11 @@ model Reservation {
   deletedAt DateTime?
   payments  Payment[]
 
+  expiresAt          DateTime?
+  adminReminderSentAt DateTime?
+
   @@index([userId])
+  @@index([status, expiresAt])
 }
 
 enum PaymentMethod {

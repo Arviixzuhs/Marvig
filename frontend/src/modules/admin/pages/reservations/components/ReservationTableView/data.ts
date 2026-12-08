@@ -37,6 +37,7 @@ export const tableColumns: TableColumnInterface[] = [
       [ReservationStatus.CANCELLED]: { label: 'Cancelado', color: '#EF4444' },
       [ReservationStatus.COMPLETED]: { label: 'Completado', color: '#6B7280' },
       [ReservationStatus.FAILED]: { label: 'Fallido', color: '#c2410c' },
+      [ReservationStatus.EXPIRED]: { label: 'Expirada', color: '#64748B' },
     },
   },
   {
