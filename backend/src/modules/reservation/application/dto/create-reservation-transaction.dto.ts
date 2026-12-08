@@ -6,6 +6,7 @@ import { CreateReservationDto } from './create-reservation.dto'
 export class CreateReservationTransactionInput {
   userId: number
   userRole: UserRole
+  expiresAt?: Date
   reservation: CreateReservationDto
   payment: {
     date: Date

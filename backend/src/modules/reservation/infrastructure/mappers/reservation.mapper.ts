@@ -36,6 +36,8 @@ export class ReservationMapper extends BaseMapper<
       totalPrice: Number(model.totalPrice),
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
+      expiresAt: model.expiresAt,
+      adminReminderSentAt: model.adminReminderSentAt,
       apartments: model.apartments ? this.apartmentMapper.modelsToDomain(model.apartments) : [],
       payments: model.payments
         ? model.payments.map((pay) => ({

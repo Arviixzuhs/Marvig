@@ -28,6 +28,10 @@ export const reservationStatusChip: Record<
     label: 'Completado',
     color: '#6B7280',
   },
+  [ReservationStatus.EXPIRED]: {
+    label: 'Expirada',
+    color: '#64748B',
+  },
 }
 
 export const paymentStatusConfig: Record<

@@ -1,31 +1,32 @@
+import toast from 'react-hot-toast'
+import { FileDown } from 'lucide-react'
 import { useState } from 'react'
+import { I18nProvider } from '@react-aria/i18n'
+import { reportService } from '@/services/report'
+import { ReservationStatus } from '@/models/ReservationModel'
+import { IReservationReportFilter } from '@/models/ReportModel'
+import { parseDate, CalendarDate } from '@internationalized/date'
 import {
   Modal,
-  ModalContent,
-  ModalHeader,
-  ModalBody,
-  ModalFooter,
-  Button,
   Input,
+  Button,
   Select,
+  ModalBody,
   SelectItem,
-  DateRangePicker,
+  ModalFooter,
+  ModalHeader,
+  ModalContent,
   type DateValue,
   type RangeValue,
+  DateRangePicker,
 } from '@heroui/react'
-import { parseDate, CalendarDate } from '@internationalized/date'
-import { I18nProvider } from '@react-aria/i18n'
-import { FileDown } from 'lucide-react'
-import toast from 'react-hot-toast'
-import { reportService } from '@/services/report'
-import { IReservationReportFilter } from '@/models/ReportModel'
-import { ReservationStatus } from '@/models/ReservationModel'
 
 const STATUS_LABELS: Record<ReservationStatus, string> = {
-  CONFIRMED: 'Confirmada',
-  PENDING: 'Pendiente',
-  CANCELLED: 'Cancelada',
   FAILED: 'Fallida',
+  EXPIRED: 'Expirada',
+  PENDING: 'Pendiente',
+  CONFIRMED: 'Confirmada',
+  CANCELLED: 'Cancelada',
   COMPLETED: 'Completada',
 }
 

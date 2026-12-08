@@ -15,10 +15,11 @@ export interface ReservationRepositoryPort {
   deleteReservation(id: number): Promise<void>
   checkAvailability(apartmentIds: number[], startDate: Date, endDate: Date): Promise<boolean>
   findReservationById(id: number): Promise<ReservationModel | null>
-  findAvailableReservations(
-    apartmentIds: number[],
-    reserveIdToExclude?: number,
-  ): Promise<ReservationModel[]>
+  markAdminReminderSent(id: number): Promise<void>
+  findAvailableReservations(apartmentIds: number[], reserveIdToExclude?: number): Promise<ReservationModel[]>
+  findPendingReservationsExpired(now: Date): Promise<ReservationModel[]>
+  findPendingReservationsForReminder(remindBefore: Date): Promise<ReservationModel[]>
+  checkAvailabilityExcludingReservation(reservationId: number): Promise<boolean>
 
   /**
    * @throws ApartmentNotAvailableError si algún apartamento ya está reservado en el rango.
