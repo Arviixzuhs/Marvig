@@ -9,14 +9,15 @@ import { FindReservationsUseCase } from './usecases/find-reservations.usecase'
 import { UpdateReservationUseCase } from './usecases/update-reservation.usecase'
 import { CreateReservationUseCase } from './usecases/create-reservation.usecase'
 import { DeleteReservationUseCase } from './usecases/delete-reservation.usecase'
+import { PendingReservationScheduler } from './scheduler/pending-reservation.scheduler'
 import { PrismaUserRepositoryAdapter } from '@/modules/user/infrastructure/repositories/prisma.user.repository.adapter'
+import { PrismaSeasonRepositoryAdapter } from '@/modules/season/infrastructure/repositories/prisma.season.repository.adapter'
 import { UpdateReservationStatusUseCase } from './usecases/update-reservation-status.usecase'
 import { PrismaPaymentRepositoryAdapter } from '@/modules/payment/infrastructure/repositories/prisma.payment.repository.adapter'
+import { CalculateReservationTotalUseCase } from './usecases/calculate-reservation-total.usecase'
 import { PrismaApartmentRepositoryAdapter } from '@/modules/apartment/infrastructure/repositories/prisma.apartment.repository.adapter'
 import { PrismaReservationRepositoryAdapter } from '@/modules/reservation/infrastructure/repositories/prisma.reservation.repository.adapter'
 import { PrismaNotificationRepositoryAdapter } from '@/modules/notification/infrastructure/repositories/prisma.notification.repository.adapter'
-import { PrismaSeasonRepositoryAdapter } from '@/modules/season/infrastructure/repositories/prisma.season.repository.adapter'
-import { CalculateReservationTotalUseCase } from './usecases/calculate-reservation-total.usecase'
 
 config()
 @Module({
@@ -37,6 +38,7 @@ config()
     UpdateReservationUseCase,
     UpdateReservationStatusUseCase,
     CalculateReservationTotalUseCase,
+    PendingReservationScheduler,
     {
       provide: 'ReservationRepository',
       useClass: PrismaReservationRepositoryAdapter,

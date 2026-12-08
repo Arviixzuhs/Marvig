@@ -9,12 +9,14 @@ import { PrismaModule } from '@/prisma/prisma.module'
 import { ApolloDriver } from '@nestjs/apollo'
 import { GqlAuthGuard } from '@/common/guards/gql-auth.guard'
 import { SeasonModule } from '@/modules/season/season.module'
+import { ReportModule } from '@/modules/report/report.module'
 import { AppController } from '@/app.controller'
 import { ExpenseModule } from '@/modules/expense/expense.module'
 import { PaymentModule } from '@/modules/payment/payment.module'
 import { GraphQLModule } from '@nestjs/graphql'
 import { EmployeeModule } from '@/modules/employee/employee.module'
 import { AuthMiddleware } from '@/middlewares/auth.middleware'
+import { ScheduleModule } from '@nestjs/schedule'
 import { ApartmentModule } from '@/modules/apartment/apartment.module'
 import { ThrottlerModule } from '@nestjs/throttler'
 import { PromotionModule } from '@/modules/promotion/promotion.module'
@@ -24,7 +26,6 @@ import { ReservationModule } from '@/modules/reservation/reservation.module'
 import { GqlThrottlerGuard } from '@/common/guards/gql-throttler.guard'
 import { NotificationModule } from '@/modules/notification/notification.module'
 import { VerificationCodeModule } from '@/modules/verificationCode/verificationCode.module'
-import { ReportModule } from '@/modules/report/report.module'
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 
 config()
@@ -35,6 +36,7 @@ config()
     AuthModule,
     PrismaModule,
     SeasonModule,
+    ReportModule,
     ExpenseModule,
     PaymentModule,
     EmployeeModule,
@@ -43,7 +45,7 @@ config()
     NotificationModule,
     ReservationModule,
     VerificationCodeModule,
-    ReportModule,
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
       throttlers: [
         {

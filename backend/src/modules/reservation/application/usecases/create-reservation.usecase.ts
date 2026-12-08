@@ -13,6 +13,7 @@ import { ReservationRepositoryPort } from '@/modules/reservation/domain/reposito
 import { getReservationEmailContent } from '@/common/utils/get-reservation-email-template.util'
 import { ApartmentNotAvailableError } from '@/common/errors/apartment-not-available.error'
 import { ConcurrentReservationError } from '@/common/errors/concurrent-reservation.error'
+import { getPendingReservationTtlMs } from '@/common/utils/pending-reservation.util'
 import { calcTotalByApartmentsAndDates } from '@/common/utils/calc-total-by-apartments.util'
 import {
   Inject,
@@ -81,19 +82,27 @@ export class CreateReservationUseCase {
     }
 
     const isAdmin = user.role === UserRole.ADMIN
+    const reservationStatus = isAdmin ? data.status : ReservationStatus.PENDING
     const paymentStatus =
       isAdmin && data.payment.method !== PaymentMethod.STRIPE
         ? PaymentStatus.CONFIRMED
         : PaymentStatus.PENDING
+
+    const expiresAt =
+      reservationStatus === ReservationStatus.PENDING &&
+      data.payment.method !== PaymentMethod.STRIPE
+        ? new Date(Date.now() + getPendingReservationTtlMs())
+        : undefined
 
     let createdReservation: ReservationModel
     try {
       createdReservation = await this.reservationRepository.createReservationWithRelations({
         userId,
         userRole: user.role,
+        expiresAt,
         reservation: {
           ...data,
-          status: isAdmin ? data.status : ReservationStatus.PENDING,
+          status: reservationStatus,
           totalPrice: finalTotal,
         },
         payment: {

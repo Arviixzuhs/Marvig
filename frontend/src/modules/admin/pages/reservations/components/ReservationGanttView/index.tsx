@@ -45,6 +45,12 @@ const statusColorMap: Record<
     text: 'text-custom-orange',
     label: 'Fallido',
   },
+  [ReservationStatus.EXPIRED]: {
+    bg: 'bg-custom-gray-bg',
+    border: 'border-custom-gray-border',
+    text: 'text-custom-gray',
+    label: 'Expirada',
+  },
 }
 
 const MONTHS = [

@@ -11,12 +11,13 @@ import { ReservationPageDto } from '@/modules/reservation/application/dto/reserv
 import { ReservationFilterDto } from '@/modules/reservation/application/dto/reservation-filter.dto'
 import { CreateReservationDto } from '@/modules/reservation/application/dto/create-reservation.dto'
 import { Prisma, PrismaClient } from 'generated/prisma/client'
+import { getLegacyPendingCutoff } from '@/common/utils/pending-reservation.util'
+import { withSerializationRetry } from '@/common/utils/with-serialization-retry.util'
 import { ReservationRepositoryPort } from '@/modules/reservation/domain/repositories/reservation.repository.port'
 import { ApartmentNotAvailableError } from '@/common/errors/apartment-not-available.error'
 import { ConcurrentReservationError } from '@/common/errors/concurrent-reservation.error'
 import { ReservationSpecificationBuilder } from './prisma.reservation.specificationBuilder'
 import { CreateReservationTransactionInput } from '@/modules/reservation/application/dto/create-reservation-transaction.dto'
-import { withSerializationRetry } from '@/common/utils/with-serialization-retry.util'
 
 @Injectable()
 export class PrismaReservationRepositoryAdapter implements ReservationRepositoryPort {
@@ -67,7 +68,7 @@ export class PrismaReservationRepositoryAdapter implements ReservationRepository
   async createReservationWithRelations(
     input: CreateReservationTransactionInput,
   ): Promise<ReservationModel> {
-    const { reservation: data, userId, userRole, payment } = input
+    const { reservation: data, userId, userRole, payment, expiresAt } = input
 
     const created = await withSerializationRetry(
       () =>
@@ -95,6 +96,7 @@ export class PrismaReservationRepositoryAdapter implements ReservationRepository
                 clientName: data.clientName,
                 clientEmail: data.clientEmail,
                 clientPhone: data.clientPhone,
+                expiresAt,
                 user: { connect: { id: userId } },
                 apartments: { connect: data.apartmentIds.map((id) => ({ id })) },
               },
@@ -175,9 +177,7 @@ export class PrismaReservationRepositoryAdapter implements ReservationRepository
             id: { in: apartmentIds },
           },
         },
-        status: {
-          in: [ReservationStatus.CONFIRMED, ReservationStatus.PENDING],
-        },
+        AND: [this.blockingStatusCondition()],
       },
     })
 
@@ -294,6 +294,122 @@ export class PrismaReservationRepositoryAdapter implements ReservationRepository
     return this.reservationMapper.modelToDomain(updatedReservation)
   }
 
+  async findPendingReservationsExpired(now: Date): Promise<ReservationModel[]> {
+    const legacyCutoff = getLegacyPendingCutoff()
+
+    const reservations = await this.prisma.reservation.findMany({
+      where: {
+        status: ReservationStatus.PENDING,
+        isDeleted: false,
+        // Solo pagos manuales: Stripe se resuelve vía webhook (checkout.session.expired)
+        payments: {
+          some: {
+            method: { not: 'STRIPE' },
+          },
+        },
+        OR: [
+          { expiresAt: { not: null, lte: now } },
+          { expiresAt: null, createdAt: { lte: legacyCutoff } },
+        ],
+      },
+      include: {
+        apartments: true,
+        payments: true,
+        user: true,
+      },
+    })
+
+    return this.reservationMapper.modelsToDomain(reservations)
+  }
+
+  async findPendingReservationsForReminder(remindBefore: Date): Promise<ReservationModel[]> {
+    const reservations = await this.prisma.reservation.findMany({
+      where: {
+        status: ReservationStatus.PENDING,
+        isDeleted: false,
+        expiresAt: { not: null, lte: remindBefore },
+        adminReminderSentAt: null,
+        payments: {
+          some: {
+            status: 'PENDING',
+            method: { not: 'STRIPE' },
+          },
+        },
+      },
+      include: {
+        apartments: true,
+        payments: true,
+        user: true,
+      },
+    })
+
+    return this.reservationMapper.modelsToDomain(reservations)
+  }
+
+  async markAdminReminderSent(id: number): Promise<void> {
+    await this.prisma.reservation.update({
+      where: { id },
+      data: { adminReminderSentAt: new Date() },
+    })
+  }
+
+  async checkAvailabilityExcludingReservation(reservationId: number): Promise<boolean> {
+    const reservation = await this.prisma.reservation.findFirst({
+      where: { id: reservationId, isDeleted: false },
+      include: { apartments: { select: { id: true } } },
+    })
+
+    if (!reservation) return false
+
+    const apartmentIds = reservation.apartments.map((apartment) => apartment.id)
+    if (apartmentIds.length === 0) return true
+
+    const overlappingReservations = await this.prisma.reservation.count({
+      where: {
+        id: { not: reservationId },
+        apartments: {
+          some: {
+            id: { in: apartmentIds },
+          },
+        },
+        isDeleted: false,
+        AND: [
+          this.blockingStatusCondition(),
+          {
+            OR: [
+              {
+                startDate: { lte: reservation.startDate },
+                endDate: { gt: reservation.startDate },
+              },
+              {
+                startDate: { lt: reservation.endDate },
+                endDate: { gte: reservation.endDate },
+              },
+              {
+                startDate: { gte: reservation.startDate },
+                endDate: { lte: reservation.endDate },
+              },
+            ],
+          },
+        ],
+      },
+    })
+
+    return overlappingReservations === 0
+  }
+
+  private blockingStatusCondition(): Prisma.ReservationWhereInput {
+    return {
+      OR: [
+        { status: ReservationStatus.CONFIRMED },
+        {
+          status: ReservationStatus.PENDING,
+          OR: [{ expiresAt: null }, { expiresAt: { gt: new Date() } }],
+        },
+      ],
+    }
+  }
+
   async checkAvailability(
     apartmentIds: number[],
     startDate: Date,
@@ -310,8 +426,8 @@ export class PrismaReservationRepositoryAdapter implements ReservationRepository
           },
         },
         isDeleted: false,
-        status: { in: [ReservationStatus.CONFIRMED, ReservationStatus.PENDING] },
         AND: [
+          this.blockingStatusCondition(),
           {
             OR: [
               {
