@@ -5,7 +5,7 @@ import { UserFilterDto } from '@/modules/user/application/dto/user-filter.dto'
 import { UpdateUserDto } from '@/modules/user/application/dto/update-user.dto'
 
 export interface UserRepositoryPort {
-  findUser(userId: number): Promise<UserModel>
+  findUser(userId: number): Promise<UserModel | null>
   findUsers(filters: UserFilterDto): Promise<UserPageDto>
   createUser(user: UserDto): Promise<UserModel>
   deleteUser(userId: number): Promise<void>

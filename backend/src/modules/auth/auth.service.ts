@@ -7,15 +7,17 @@ import { EmailService } from '@/common/utils/mail-sender.util'
 import { GoogleAuthDto } from './dto/google-auth.dto'
 import { PrismaService } from '@/prisma/prisma.service'
 import { ConfirmSigningDto } from './dto/confirm-signin.dto'
+import { SessionIdentity, SessionMetadata, SessionService } from '@/modules/session/session.service'
 import { VerificationCodeType } from '@/modules/verificationCode/domain/enums/verificationCode.enum'
 import { PasswordResetCodeRequestDto } from './dto/update-password.dto'
 import { ValidateVarificationCodeUseCase } from '@/modules/verificationCode/application/usecases/validate-verification-code.usecase'
-import { Injectable, HttpException, HttpStatus } from '@nestjs/common'
+import { Injectable, HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common'
 
 @Injectable()
 export class AuthService {
   constructor(
     private prisma: PrismaService,
+    private readonly sessionService: SessionService,
     private readonly validateVarificationCodeUseCase: ValidateVarificationCodeUseCase,
     private readonly emailService: EmailService,
   ) {}
@@ -83,7 +85,7 @@ export class AuthService {
     }
   }
 
-  async confirmSigning(data: ConfirmSigningDto) {
+  async confirmSigning(data: ConfirmSigningDto, metadata: SessionMetadata = {}) {
     if (data.password !== data.repeatPassword) {
       throw new HttpException('Las contraseñas deben ser iguales.', HttpStatus.BAD_REQUEST)
     }
@@ -101,21 +103,10 @@ export class AuthService {
       },
     })
 
-    const token = jwt.sign(
-      {
-        userId: createdUser.id,
-        username: createdUser.name,
-        email: createdUser.email,
-        role: createdUser.role,
-      },
-      process.env.SECRET_KEY,
-      { expiresIn: '1d' },
-    )
-
-    return token
+    return this.issueTokenPair(createdUser.id, metadata)
   }
 
-  async userLogin(data: LoginDto) {
+  async userLogin(data: LoginDto, metadata: SessionMetadata = {}) {
     const user = await this.findUserByEmail(data.email)
     if (!user) throw new HttpException('Usuario no encontrado.', HttpStatus.NOT_FOUND)
 
@@ -132,15 +123,12 @@ export class AuthService {
         HttpStatus.UNAUTHORIZED,
       )
 
-    const token = jwt.sign(
-      { userId: user.id, username: user.name, email: user.email, role: user.role },
-      process.env.SECRET_KEY,
-    )
+    const tokens = await this.issueTokenPair(user.id, metadata)
 
-    return { token, user }
+    return { ...tokens, user }
   }
 
-  async googleAuth(dto: GoogleAuthDto) {
+  async googleAuth(dto: GoogleAuthDto, metadata: SessionMetadata = {}) {
     const clientId = process.env.GOOGLE_CLIENT_ID
     const client = new OAuth2Client(clientId)
 
@@ -192,13 +180,10 @@ export class AuthService {
       })
     }
 
-    const accessToken = jwt.sign(
-      { userId: user.id, username: user.name, email: user.email, role: user.role },
-      process.env.SECRET_KEY,
-    )
+    const tokens = await this.issueTokenPair(user.id, metadata)
 
     return {
-      accessToken,
+      ...tokens,
       user: {
         id: user.id,
         name: user.name,
@@ -237,13 +222,60 @@ export class AuthService {
 
     const hashedPassword = await bcrypt.hash(data.newPassword, 10)
 
-    await this.prisma.user.update({
-      where: {
-        id: user.id,
-      },
-      data: {
-        password: hashedPassword,
-      },
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.user.update({
+        where: { id: user.id },
+        data: { password: hashedPassword },
+      })
+      await transaction.session.updateMany({
+        where: { userId: user.id, revokedAt: null },
+        data: { revokedAt: new Date() },
+      })
     })
+  }
+
+  async refreshSession(refreshToken?: string) {
+    if (!refreshToken) {
+      throw new UnauthorizedException('No se proporcionó refresh token.')
+    }
+
+    const secretKey = this.getAccessTokenSecret()
+    const session = await this.sessionService.rotate(refreshToken)
+
+    return {
+      accessToken: this.signAccessToken(session, secretKey),
+      refreshToken: session.refreshToken,
+      refreshTokenExpiresAt: session.expiresAt,
+    }
+  }
+
+  async logout(refreshToken?: string): Promise<void> {
+    await this.sessionService.revokeByRefreshToken(refreshToken)
+  }
+
+  private async issueTokenPair(userId: number, metadata: SessionMetadata) {
+    const secretKey = this.getAccessTokenSecret()
+    const session = await this.sessionService.create(userId, metadata)
+
+    return {
+      accessToken: this.signAccessToken(session, secretKey),
+      refreshToken: session.refreshToken,
+      refreshTokenExpiresAt: session.expiresAt,
+    }
+  }
+
+  private signAccessToken(session: SessionIdentity, secretKey: string): string {
+    return jwt.sign({ userId: session.userId, sid: session.sessionId }, secretKey, {
+      expiresIn: '5m',
+      algorithm: 'HS256',
+    })
+  }
+
+  private getAccessTokenSecret(): string {
+    const secretKey = process.env.SECRET_KEY
+    if (!secretKey) {
+      throw new Error('SECRET_KEY no está configurada en las variables de entorno.')
+    }
+    return secretKey
   }
 }

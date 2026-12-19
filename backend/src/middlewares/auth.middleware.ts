@@ -1,33 +1,67 @@
 import * as jwt from 'jsonwebtoken'
 import { User } from '@/interfaces/user.interface'
-import { Injectable, NestMiddleware } from '@nestjs/common'
+import { SessionService } from '@/modules/session/session.service'
+import { Injectable, NestMiddleware, UnauthorizedException } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
-  use(req: Request, res: Response, next: NextFunction) {
+  constructor(private readonly sessionService: SessionService) {}
+
+  async use(req: Request, res: Response, next: NextFunction) {
+    let token = req.cookies?.accessToken
+
+    if (!token) {
+      const authHeader = req.headers.authorization
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.slice('Bearer '.length)
+      }
+    }
+
+    if (!token) {
+      return res.status(401).json({ code: 'NO_ACCESS_TOKEN', message: 'No token provided' })
+    }
+
+    let decoded: User
     try {
-      let token = req.cookies?.accessToken
-
-      if (!token) {
-        const authHeader = req.headers.authorization
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-          token = authHeader.split(' ')[1]
-        }
+      const secret = process.env.SECRET_KEY
+      if (!secret) throw new Error('SECRET_KEY no está configurada.')
+      const payload = jwt.verify(token, secret, { algorithms: ['HS256'] })
+      if (
+        typeof payload === 'string' ||
+        typeof payload.userId !== 'number' ||
+        typeof payload.sid !== 'string'
+      ) {
+        throw new UnauthorizedException('El access token no contiene una sesión válida.')
       }
-
-      if (!token) {
-        return res.status(401).json({ message: 'No token provided' })
-      }
-
-      jwt.verify(token, process.env.SECRET_KEY as string, (error, decoded) => {
-        if (!error) {
-          req.user = decoded as User
-        }
-        next()
-      })
+      decoded = payload as User
     } catch (error) {
-      return res.status(500).json({ message: 'Internal server error' })
+      if (error instanceof jwt.TokenExpiredError) {
+        return res
+          .status(401)
+          .json({ code: 'ACCESS_TOKEN_EXPIRED', message: 'El access token expiró.' })
+      }
+      if (error instanceof UnauthorizedException) {
+        return res.status(401).json({ code: 'INVALID_ACCESS_TOKEN', message: error.message })
+      }
+      if (error instanceof jwt.JsonWebTokenError) {
+        return res.status(401).json({ code: 'INVALID_ACCESS_TOKEN', message: 'Token no válido.' })
+      }
+      return next(error)
+    }
+
+    try {
+      const isActive = await this.sessionService.isActive(decoded.sid, decoded.userId)
+      if (!isActive) {
+        return res
+          .status(401)
+          .json({ code: 'SESSION_REVOKED', message: 'La sesión ya no está activa.' })
+      }
+
+      req.user = decoded
+      return next()
+    } catch (error) {
+      return next(error)
     }
   }
 }
