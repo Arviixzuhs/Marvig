@@ -1,5 +1,5 @@
 import React from 'react'
-import { setMyUser } from '@/features/userSlice'
+import { clearMyUser, setMyUser } from '@/features/userSlice'
 import { userService } from '@/services/user'
 import { useDispatch } from 'react-redux'
 import { Outlet, useNavigate } from 'react-router-dom'
@@ -14,13 +14,15 @@ export const AuthMiddleware = () => {
       const data = await userService.findCurrent()
 
       if (!data) {
+        dispatch(clearMyUser())
         navigate('/', { replace: true })
         return
       }
 
       dispatch(setMyUser(data))
       setLoading(false)
-    } catch (error) {
+    } catch {
+      dispatch(clearMyUser())
       navigate('/', { replace: true })
     }
   }
