@@ -1,10 +1,11 @@
 import { Injectable, NestMiddleware } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
+import * as jwt from 'jsonwebtoken'
 import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
-  async use(req: Request, res: Response, next: NextFunction) {
+  use(req: Request, res: Response, next: NextFunction) {
     let token = req.cookies?.accessToken
 
     if (!token) {
@@ -21,46 +22,41 @@ export class AuthMiddleware implements NestMiddleware {
       })
     }
 
-    const backendUrl = process.env.API_URL
-    if (!backendUrl) {
-      return next(new Error('API_URL no está configurada.'))
+    const secret = process.env.SECRET_KEY
+    if (!secret) {
+      return next(new Error('SECRET_KEY no está configurada.'))
     }
 
     try {
-      const response = await fetch(`${backendUrl}/auth/validate`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-
-      if (response.status === 401) {
-        const validationError = (await response.json()) as {
-          code?: unknown
-          message?: unknown
-        }
-
-        return res.status(401).json({
-          code:
-            typeof validationError.code === 'string'
-              ? validationError.code
-              : AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
-          message:
-            typeof validationError.message === 'string'
-              ? validationError.message
-              : 'La sesión no es válida o expiró.',
-        })
-      }
-      if (!response.ok) return next(new Error(`Session validation failed: ${response.status}`))
-
-      const payload = (await response.json()) as { userId?: unknown }
-      if (typeof payload.userId !== 'number') {
+      const payload = jwt.verify(token, secret, { algorithms: ['HS256'] })
+      if (
+        typeof payload === 'string' ||
+        typeof payload.userId !== 'number' ||
+        typeof payload.sid !== 'string'
+      ) {
         return res.status(401).json({
           code: AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
-          message: 'La respuesta de autenticación no es válida.',
+          message: 'El access token no contiene una sesión válida.',
         })
       }
 
       req.user = { userId: payload.userId }
       return next()
     } catch (error) {
+      if (error instanceof jwt.TokenExpiredError) {
+        return res.status(401).json({
+          code: AUTH_ERROR_CODES.ACCESS_TOKEN_EXPIRED,
+          message: 'El access token expiró.',
+        })
+      }
+
+      if (error instanceof jwt.JsonWebTokenError) {
+        return res.status(401).json({
+          code: AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
+          message: 'Token no válido.',
+        })
+      }
+
       return next(error)
     }
   }
