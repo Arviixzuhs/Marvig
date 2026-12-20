@@ -2,7 +2,7 @@ import * as jwt from 'jsonwebtoken'
 import * as bcrypt from 'bcrypt'
 import { AuthService } from '@/modules/auth/auth.service'
 import { PrismaService } from '@/prisma/prisma.service'
-import { SessionService } from '@/modules/session/session.service'
+import { SessionService } from '@/modules/session/application/session.service'
 import { ValidateVarificationCodeUseCase } from '@/modules/verificationCode/application/usecases/validate-verification-code.usecase'
 import { EmailService } from '@/common/utils/mail-sender.util'
 

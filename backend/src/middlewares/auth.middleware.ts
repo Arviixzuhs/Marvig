@@ -1,8 +1,9 @@
 import * as jwt from 'jsonwebtoken'
 import { User } from '@/interfaces/user.interface'
-import { SessionService } from '@/modules/session/session.service'
+import { SessionService } from '@/modules/session/application/session.service'
 import { Injectable, NestMiddleware, UnauthorizedException } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
+import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
@@ -19,7 +20,9 @@ export class AuthMiddleware implements NestMiddleware {
     }
 
     if (!token) {
-      return res.status(401).json({ code: 'NO_ACCESS_TOKEN', message: 'No token provided' })
+      return res
+        .status(401)
+        .json({ code: AUTH_ERROR_CODES.NO_ACCESS_TOKEN, message: 'No token provided' })
     }
 
     let decoded: User
@@ -37,15 +40,20 @@ export class AuthMiddleware implements NestMiddleware {
       decoded = payload as User
     } catch (error) {
       if (error instanceof jwt.TokenExpiredError) {
-        return res
-          .status(401)
-          .json({ code: 'ACCESS_TOKEN_EXPIRED', message: 'El access token expiró.' })
+        return res.status(401).json({
+          code: AUTH_ERROR_CODES.ACCESS_TOKEN_EXPIRED,
+          message: 'El access token expiró.',
+        })
       }
       if (error instanceof UnauthorizedException) {
-        return res.status(401).json({ code: 'INVALID_ACCESS_TOKEN', message: error.message })
+        return res
+          .status(401)
+          .json({ code: AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN, message: error.message })
       }
       if (error instanceof jwt.JsonWebTokenError) {
-        return res.status(401).json({ code: 'INVALID_ACCESS_TOKEN', message: 'Token no válido.' })
+        return res
+          .status(401)
+          .json({ code: AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN, message: 'Token no válido.' })
       }
       return next(error)
     }
@@ -53,9 +61,10 @@ export class AuthMiddleware implements NestMiddleware {
     try {
       const isActive = await this.sessionService.isActive(decoded.sid, decoded.userId)
       if (!isActive) {
-        return res
-          .status(401)
-          .json({ code: 'SESSION_REVOKED', message: 'La sesión ya no está activa.' })
+        return res.status(401).json({
+          code: AUTH_ERROR_CODES.SESSION_REVOKED,
+          message: 'La sesión ya no está activa.',
+        })
       }
 
       req.user = decoded

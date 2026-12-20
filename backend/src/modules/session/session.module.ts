@@ -1,10 +1,10 @@
 import { Module } from '@nestjs/common'
-import { PrismaModule } from '@/prisma/prisma.module'
-import { SessionService } from './session.service'
+import { SessionDomainModule } from './domain/session.domain.module'
+import { SessionApplicationModule } from './application/session.application.module'
+import { SessionInfrastructureModule } from './infrastructure/session.infrastructure.module'
 
 @Module({
-  imports: [PrismaModule],
-  providers: [SessionService],
-  exports: [SessionService],
+  imports: [SessionDomainModule, SessionApplicationModule, SessionInfrastructureModule],
+  exports: [SessionApplicationModule],
 })
 export class SessionModule {}

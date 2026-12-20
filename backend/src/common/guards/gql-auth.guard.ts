@@ -1,6 +1,6 @@
 import { User } from '@/interfaces/user.interface'
 import * as jwt from 'jsonwebtoken'
-import { SessionService } from '@/modules/session/session.service'
+import { SessionService } from '@/modules/session/application/session.service'
 import { Reflector } from '@nestjs/core'
 import { IS_PUBLIC_KEY } from '@/common/decorators/public.decorator'
 import { GqlExecutionContext } from '@nestjs/graphql'

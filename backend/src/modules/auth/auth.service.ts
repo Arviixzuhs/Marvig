@@ -7,11 +7,16 @@ import { EmailService } from '@/common/utils/mail-sender.util'
 import { GoogleAuthDto } from './dto/google-auth.dto'
 import { PrismaService } from '@/prisma/prisma.service'
 import { ConfirmSigningDto } from './dto/confirm-signin.dto'
-import { SessionIdentity, SessionMetadata, SessionService } from '@/modules/session/session.service'
+import { SessionService } from '@/modules/session/application/session.service'
+import type {
+  SessionIdentity,
+  SessionMetadata,
+} from '@/modules/session/application/session.service'
 import { VerificationCodeType } from '@/modules/verificationCode/domain/enums/verificationCode.enum'
 import { PasswordResetCodeRequestDto } from './dto/update-password.dto'
 import { ValidateVarificationCodeUseCase } from '@/modules/verificationCode/application/usecases/validate-verification-code.usecase'
 import { Injectable, HttpException, HttpStatus, UnauthorizedException } from '@nestjs/common'
+import { ACCESS_TOKEN_TTL_SECONDS } from '@/modules/session/application/session.constants'
 
 @Injectable()
 export class AuthService {
@@ -266,7 +271,7 @@ export class AuthService {
 
   private signAccessToken(session: SessionIdentity, secretKey: string): string {
     return jwt.sign({ userId: session.userId, sid: session.sessionId }, secretKey, {
-      expiresIn: '5m',
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       algorithm: 'HS256',
     })
   }

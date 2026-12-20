@@ -1,6 +1,6 @@
 import * as jwt from 'jsonwebtoken'
 import { Request, Response, NextFunction } from 'express'
-import { SessionService } from '@/modules/session/session.service'
+import { SessionService } from '@/modules/session/application/session.service'
 import { AuthMiddleware } from '@/middlewares/auth.middleware'
 
 describe('AuthMiddleware', () => {

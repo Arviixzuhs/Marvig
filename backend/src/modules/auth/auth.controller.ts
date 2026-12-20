@@ -6,8 +6,13 @@ import { AuthService } from './auth.service'
 import { GoogleAuthDto } from './dto/google-auth.dto'
 import { ConfirmSigningDto } from './dto/confirm-signin.dto'
 import { User } from '@/interfaces/user.interface'
-import { SessionService } from '@/modules/session/session.service'
+import { SessionService } from '@/modules/session/application/session.service'
 import { PasswordResetCodeRequestDto } from './dto/update-password.dto'
+import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
+import {
+  ACCESS_TOKEN_COOKIE_TTL_MS,
+  REFRESH_TOKEN_TTL_MS,
+} from '@/modules/session/application/session.constants'
 import {
   Body,
   Controller,
@@ -109,7 +114,7 @@ export class AuthController {
           typeof response === 'object' &&
           response !== null &&
           'code' in response &&
-          response.code === 'REFRESH_TOKEN_ROTATED'
+          response.code === AUTH_ERROR_CODES.REFRESH_TOKEN_ROTATED
 
         if (!isConcurrentRefresh) this.clearAuthCookies(res)
       }
@@ -181,7 +186,7 @@ export class AuthController {
       sameSite: isProduction ? 'none' : 'lax',
       domain: isProduction ? process.env.DOMAIN : undefined,
       path: '/',
-      maxAge: 5 * 60 * 1000,
+      maxAge: ACCESS_TOKEN_COOKIE_TTL_MS,
     }
   }
 
@@ -194,7 +199,7 @@ export class AuthController {
       sameSite: isProduction ? 'none' : 'lax',
       domain: isProduction ? process.env.DOMAIN : undefined,
       path: '/auth',
-      maxAge: expiresAt ? Math.max(expiresAt.getTime() - Date.now(), 0) : 30 * 24 * 60 * 60 * 1000,
+      maxAge: expiresAt ? Math.max(expiresAt.getTime() - Date.now(), 0) : REFRESH_TOKEN_TTL_MS,
     }
   }
 

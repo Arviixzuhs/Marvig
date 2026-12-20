@@ -1,105 +1,92 @@
 import { createHash } from 'crypto'
-import { PrismaService } from '@/prisma/prisma.service'
-import { SessionService, REFRESH_TOKEN_TTL_MS } from '@/modules/session/session.service'
-import { UnauthorizedException } from '@nestjs/common'
+import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
+import type { SessionRepositoryPort } from '@/modules/session/domain/repositories/session.repository.port'
+import { SessionService } from '@/modules/session/application/session.service'
+import {
+  REFRESH_TOKEN_ROTATION_GRACE_MS,
+  REFRESH_TOKEN_TTL_MS,
+} from '@/modules/session/application/session.constants'
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
 describe('SessionService', () => {
-  it('stores only a hash of the refresh token and uses a thirty-day absolute expiry', async () => {
-    const createMock = jest.fn().mockResolvedValue({ id: 'session-1' })
-    const prisma = {
-      session: { create: createMock },
-    } as unknown as PrismaService
-    const service = new SessionService(prisma)
+  it('stores only a hash of the refresh token and uses an absolute expiry', async () => {
+    const create = jest.fn().mockResolvedValue({ id: 'session-1' })
+    const repository = { create } as unknown as SessionRepositoryPort
+    const service = new SessionService(repository)
+    const startedAt = Date.now()
 
     const result = await service.create(7, { userAgent: 'Browser', ipAddress: '127.0.0.1' })
-    const createArgs = createMock.mock.calls[0][0]
-    const sessionData = createArgs.data
+    const input = create.mock.calls[0][0]
 
-    expect(sessionData.userId).toBe(7)
-    expect(sessionData.refreshTokenHash).toBe(hash(result.refreshToken))
-    expect(sessionData.refreshTokenHash).not.toBe(result.refreshToken)
-    expect(result.expiresAt.getTime() - sessionData.createdAt.getTime()).toBe(REFRESH_TOKEN_TTL_MS)
+    expect(input.userId).toBe(7)
+    expect(input.refreshTokenHash).toBe(hash(result.refreshToken))
+    expect(input.refreshTokenHash).not.toBe(result.refreshToken)
+    expect(input.userAgent).toBe('Browser')
+    expect(input.ipAddress).toBe('127.0.0.1')
+    expect(result.expiresAt.getTime() - startedAt).toBeGreaterThanOrEqual(REFRESH_TOKEN_TTL_MS)
+    expect(result.expiresAt.getTime() - startedAt).toBeLessThan(REFRESH_TOKEN_TTL_MS + 100)
   })
 
-  it('rotates a valid refresh token atomically while preserving its absolute expiry', async () => {
+  it('maps repository rotation into a new refresh token with the same absolute expiry', async () => {
     const expiresAt = new Date(Date.now() + REFRESH_TOKEN_TTL_MS)
-    const findUniqueMock = jest.fn().mockResolvedValue({
-      id: 'session-2',
+    const rotateRefreshToken = jest.fn().mockResolvedValue({
+      status: 'rotated',
       userId: 7,
+      sessionId: 'session-2',
       expiresAt,
-      revokedAt: null,
     })
-    const updateManyMock = jest.fn().mockResolvedValue({ count: 1 })
-    const transaction = {
-      session: { findUnique: findUniqueMock, updateMany: updateManyMock },
-    }
-    const prisma = {
-      $transaction: jest.fn((callback) => callback(transaction)),
-    } as unknown as PrismaService
-    const service = new SessionService(prisma)
+    const repository = { rotateRefreshToken } as unknown as SessionRepositoryPort
+    const service = new SessionService(repository)
 
     const result = await service.rotate('previous-refresh-token')
-    const updateData = updateManyMock.mock.calls[0][0].data
+    const [currentTokenHash, nextTokenHash, rotatedAt, gracePeriod] =
+      rotateRefreshToken.mock.calls[0]
 
+    expect(currentTokenHash).toBe(hash('previous-refresh-token'))
+    expect(nextTokenHash).toBe(hash(result.refreshToken))
+    expect(result.refreshToken).not.toBe('previous-refresh-token')
     expect(result.userId).toBe(7)
     expect(result.sessionId).toBe('session-2')
-    expect(result.refreshToken).not.toBe('previous-refresh-token')
     expect(result.expiresAt).toBe(expiresAt)
-    expect(updateData.previousRefreshTokenHash).toBe(hash('previous-refresh-token'))
-    expect(updateData.refreshTokenHash).toBe(hash(result.refreshToken))
+    expect(rotatedAt).toBeInstanceOf(Date)
+    expect(gracePeriod).toBe(REFRESH_TOKEN_ROTATION_GRACE_MS)
   })
 
-  it('revokes the session when a rotated refresh token is replayed after the grace period', async () => {
-    const findUniqueMock = jest
-      .fn()
-      .mockResolvedValueOnce(null)
-      .mockResolvedValueOnce({
-        id: 'session-3',
-        refreshTokenRotatedAt: new Date(Date.now() - 15_000),
-      })
-    const updateManyMock = jest.fn().mockResolvedValue({ count: 1 })
-    const transaction = {
-      session: { findUnique: findUniqueMock, updateMany: updateManyMock },
-    }
-    const prisma = {
-      $transaction: jest.fn((callback) => callback(transaction)),
-    } as unknown as PrismaService
-    const service = new SessionService(prisma)
+  it('returns a stable error code when the repository detects a concurrent rotation', async () => {
+    const repository = {
+      rotateRefreshToken: jest.fn().mockResolvedValue({ status: 'concurrent' }),
+    } as unknown as SessionRepositoryPort
+    const service = new SessionService(repository)
 
-    await expect(service.rotate('replayed-token')).rejects.toBeInstanceOf(UnauthorizedException)
-    expect(updateManyMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        where: expect.objectContaining({
-          id: 'session-3',
-          previousRefreshTokenHash: hash('replayed-token'),
-          revokedAt: null,
-        }),
-        data: expect.objectContaining({ revokedAt: expect.any(Date) }),
-      }),
-    )
-  })
-
-  it('identifies concurrent refresh attempts without revoking the active session', async () => {
-    const findUniqueMock = jest.fn().mockResolvedValueOnce(null).mockResolvedValueOnce({
-      id: 'session-4',
-      refreshTokenRotatedAt: new Date(),
-    })
-    const updateManyMock = jest.fn()
-    const transaction = {
-      session: { findUnique: findUniqueMock, updateMany: updateManyMock },
-    }
-    const prisma = {
-      $transaction: jest.fn((callback) => callback(transaction)),
-    } as unknown as PrismaService
-    const service = new SessionService(prisma)
-
-    await expect(service.rotate('concurrent-refresh-token')).rejects.toMatchObject({
+    await expect(service.rotate('racing-refresh-token')).rejects.toMatchObject({
       response: {
-        code: 'REFRESH_TOKEN_ROTATED',
+        code: AUTH_ERROR_CODES.REFRESH_TOKEN_ROTATED,
       },
     })
-    expect(updateManyMock).not.toHaveBeenCalled()
+  })
+
+  it('rejects invalid refresh tokens without treating them as a reuse attack', async () => {
+    const repository = {
+      rotateRefreshToken: jest.fn().mockResolvedValue({
+        status: 'rejected',
+        reason: 'invalid',
+      }),
+    } as unknown as SessionRepositoryPort
+    const service = new SessionService(repository)
+
+    await expect(service.rotate('invalid-refresh-token')).rejects.toMatchObject({
+      response: { message: 'La sesión de renovación no es válida o expiró.' },
+    })
+  })
+
+  it('hashes refresh tokens before asking the repository to revoke them', async () => {
+    const revokeByRefreshTokenHash = jest.fn().mockResolvedValue(undefined)
+    const repository = { revokeByRefreshTokenHash } as unknown as SessionRepositoryPort
+    const service = new SessionService(repository)
+
+    await service.revokeByRefreshToken('refresh-token')
+
+    expect(revokeByRefreshTokenHash).toHaveBeenCalledWith(hash('refresh-token'))
   })
 })
