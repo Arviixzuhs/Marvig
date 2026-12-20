@@ -23,12 +23,14 @@ import {
   GetUsersResponseDto,
 } from '@/models/UserModel'
 import { GET_CURRENT_USER } from './graphql/getCurrentUserQuery'
+import { AUTH_CONTEXT_KEYS } from '@/api/auth-constants'
 
 export const userService = {
   findCurrent: async () => {
     const { data } = await apolloClient.query<{ findCurrentUser: UserModel }>({
       query: GET_CURRENT_USER,
       fetchPolicy: 'network-only',
+      context: { [AUTH_CONTEXT_KEYS.FAILURE_IS_ANONYMOUS]: true },
     })
     return data?.findCurrentUser || null
   },

@@ -1,5 +1,5 @@
-import { createSlice } from '@reduxjs/toolkit'
-import { UserModel } from '@/models/UserModel'
+import { createSlice, type PayloadAction } from '@reduxjs/toolkit'
+import type { UserModel } from '@/models/UserModel'
 
 export interface IUserSlice {
   data: UserModel | null
@@ -13,8 +13,11 @@ export const manageUserSlice = createSlice({
     isLoading: false,
   } as IUserSlice,
   reducers: {
-    setMyUser: (state, action) => {
+    setMyUser: (state, action: PayloadAction<UserModel | null>) => {
       state.data = action.payload
+    },
+    clearMyUser: (state) => {
+      state.data = null
     },
     setIsUserLoading: (state, action) => {
       state.isLoading = action.payload
@@ -22,4 +25,4 @@ export const manageUserSlice = createSlice({
   },
 })
 
-export const { setMyUser, setIsUserLoading } = manageUserSlice.actions
+export const { setMyUser, clearMyUser, setIsUserLoading } = manageUserSlice.actions
