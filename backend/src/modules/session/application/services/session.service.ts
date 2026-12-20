@@ -1,23 +1,19 @@
 import { createHash, randomBytes } from 'crypto'
+import * as jwt from 'jsonwebtoken'
 import { Inject, Injectable, UnauthorizedException } from '@nestjs/common'
 import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
+import { SessionIdentityDto } from '@/modules/session/application/dto/session-identity.dto'
+import { SessionMetadataDto } from '@/modules/session/application/dto/session-metadata.dto'
+import { SessionTokenPairDto } from '@/modules/session/application/dto/session-token-pair.dto'
 import {
   SESSION_REPOSITORY,
   type SessionRepositoryPort,
-} from '../domain/repositories/session.repository.port'
-import { REFRESH_TOKEN_ROTATION_GRACE_MS, REFRESH_TOKEN_TTL_MS } from './session.constants'
-
-export interface SessionMetadata {
-  userAgent?: string
-  ipAddress?: string
-}
-
-export interface SessionIdentity {
-  userId: number
-  sessionId: string
-  refreshToken: string
-  expiresAt: Date
-}
+} from '@/modules/session/domain/repositories/session.repository.port'
+import {
+  ACCESS_TOKEN_TTL_SECONDS,
+  REFRESH_TOKEN_ROTATION_GRACE_MS,
+  REFRESH_TOKEN_TTL_MS,
+} from '@/modules/session/application/constants/session.constants'
 
 @Injectable()
 export class SessionService {
@@ -26,7 +22,7 @@ export class SessionService {
     private readonly sessionRepository: SessionRepositoryPort,
   ) {}
 
-  async create(userId: number, metadata: SessionMetadata = {}): Promise<SessionIdentity> {
+  async create(userId: number, metadata: SessionMetadataDto = {}): Promise<SessionIdentityDto> {
     const refreshToken = this.generateRefreshToken()
     const now = new Date()
     const expiresAt = new Date(now.getTime() + REFRESH_TOKEN_TTL_MS)
@@ -42,7 +38,7 @@ export class SessionService {
     return { userId, sessionId: session.id, refreshToken, expiresAt }
   }
 
-  async rotate(refreshToken: string): Promise<SessionIdentity> {
+  async rotate(refreshToken: string): Promise<SessionIdentityDto> {
     const nextRefreshToken = this.generateRefreshToken()
     const result = await this.sessionRepository.rotateRefreshToken(
       this.hashToken(refreshToken),
@@ -74,8 +70,25 @@ export class SessionService {
     }
   }
 
-  async isActive(sessionId: string, userId: number): Promise<boolean> {
-    return this.sessionRepository.isActive(sessionId, userId, new Date())
+  async createTokenPair(
+    userId: number,
+    metadata: SessionMetadataDto = {},
+  ): Promise<SessionTokenPairDto> {
+    const secretKey = this.getAccessTokenSecret()
+    return this.createTokenPairFromSession(await this.create(userId, metadata), secretKey)
+  }
+
+  async refreshTokenPair(refreshToken?: string): Promise<SessionTokenPairDto> {
+    if (!refreshToken) {
+      throw new UnauthorizedException('No se proporcionó refresh token.')
+    }
+
+    const secretKey = this.getAccessTokenSecret()
+    return this.createTokenPairFromSession(await this.rotate(refreshToken), secretKey)
+  }
+
+  async logout(refreshToken?: string): Promise<void> {
+    await this.revokeByRefreshToken(refreshToken)
   }
 
   async revokeByRefreshToken(refreshToken?: string): Promise<void> {
@@ -111,5 +124,32 @@ export class SessionService {
 
   private hashToken(token: string): string {
     return createHash('sha256').update(token).digest('hex')
+  }
+
+  private createTokenPairFromSession(
+    session: SessionIdentityDto,
+    secretKey: string,
+  ): SessionTokenPairDto {
+    return {
+      accessToken: this.signAccessToken(session, secretKey),
+      refreshToken: session.refreshToken,
+      refreshTokenExpiresAt: session.expiresAt,
+    }
+  }
+
+  private signAccessToken(session: SessionIdentityDto, secretKey: string): string {
+    return jwt.sign({ userId: session.userId, sid: session.sessionId }, secretKey, {
+      expiresIn: ACCESS_TOKEN_TTL_SECONDS,
+      algorithm: 'HS256',
+    })
+  }
+
+  private getAccessTokenSecret(): string {
+    const secretKey = process.env.SECRET_KEY
+    if (!secretKey) {
+      throw new Error('SECRET_KEY no está configurada en las variables de entorno.')
+    }
+
+    return secretKey
   }
 }

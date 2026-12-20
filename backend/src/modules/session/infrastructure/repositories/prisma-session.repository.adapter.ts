@@ -1,18 +1,16 @@
 import { Injectable } from '@nestjs/common'
 import { PrismaService } from '@/prisma/prisma.service'
 import type { Prisma } from 'generated/prisma/client'
-import {
-  type ActiveSessionRecord,
-  type NewSessionRecord,
-  type RefreshRotationResult,
-  type SessionRepositoryPort,
-} from '../domain/repositories/session.repository.port'
+import type { CreateSessionDto } from '@/modules/session/application/dto/create-session.dto'
+import type { ActiveSessionModel } from '@/modules/session/domain/models/active-session.model'
+import type { RefreshRotationResult } from '@/modules/session/domain/types/refresh-rotation-result.type'
+import type { SessionRepositoryPort } from '@/modules/session/domain/repositories/session.repository.port'
 
 @Injectable()
 export class PrismaSessionRepositoryAdapter implements SessionRepositoryPort {
   constructor(private readonly prisma: PrismaService) {}
 
-  create(data: NewSessionRecord): Promise<{ id: string }> {
+  create(data: CreateSessionDto): Promise<{ id: string }> {
     return this.prisma.session.create({
       data,
       select: { id: true },
@@ -66,20 +64,6 @@ export class PrismaSessionRepositoryAdapter implements SessionRepositoryPort {
     })
   }
 
-  async isActive(sessionId: string, userId: number, now: Date): Promise<boolean> {
-    const session = await this.prisma.session.findFirst({
-      where: {
-        id: sessionId,
-        userId,
-        revokedAt: null,
-        expiresAt: { gt: now },
-      },
-      select: { id: true },
-    })
-
-    return !!session
-  }
-
   async revokeByRefreshTokenHash(tokenHash: string): Promise<void> {
     await this.prisma.session.updateMany({
       where: {
@@ -110,7 +94,7 @@ export class PrismaSessionRepositoryAdapter implements SessionRepositoryPort {
     })
   }
 
-  findActiveSessions(userId: number, now: Date): Promise<ActiveSessionRecord[]> {
+  findActiveSessions(userId: number, now: Date): Promise<ActiveSessionModel[]> {
     return this.prisma.session.findMany({
       where: {
         userId,

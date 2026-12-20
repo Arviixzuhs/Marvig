@@ -1,6 +1,5 @@
 import { User } from '@/interfaces/user.interface'
 import * as jwt from 'jsonwebtoken'
-import { SessionService } from '@/modules/session/application/session.service'
 import { Reflector } from '@nestjs/core'
 import { IS_PUBLIC_KEY } from '@/common/decorators/public.decorator'
 import { GqlExecutionContext } from '@nestjs/graphql'
@@ -14,10 +13,7 @@ import {
 
 @Injectable()
 export class GqlAuthGuard implements CanActivate {
-  constructor(
-    private reflector: Reflector,
-    private readonly sessionService: SessionService,
-  ) {}
+  constructor(private reflector: Reflector) {}
 
   async canActivate(context: ExecutionContext): Promise<boolean> {
     if (context.getType<string>() !== 'graphql') {
@@ -76,11 +72,6 @@ export class GqlAuthGuard implements CanActivate {
           resolve(decodedToken as User)
         })
       })
-
-      const isActive = await this.sessionService.isActive(decoded.sid, decoded.userId)
-      if (!isActive) {
-        throw new UnauthorizedException('La sesión ya no está activa.')
-      }
 
       req.user = decoded
       return true

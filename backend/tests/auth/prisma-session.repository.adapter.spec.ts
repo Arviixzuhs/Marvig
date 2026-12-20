@@ -1,5 +1,5 @@
 import { PrismaService } from '@/prisma/prisma.service'
-import { PrismaSessionRepositoryAdapter } from '@/modules/session/infrastructure/prisma-session.repository.adapter'
+import { PrismaSessionRepositoryAdapter } from '@/modules/session/infrastructure/repositories/prisma-session.repository.adapter'
 
 const createAdapter = (findUnique: jest.Mock, updateMany: jest.Mock) => {
   const transaction = {

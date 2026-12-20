@@ -1,15 +1,46 @@
 import { createHash } from 'crypto'
+import * as jwt from 'jsonwebtoken'
 import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
 import type { SessionRepositoryPort } from '@/modules/session/domain/repositories/session.repository.port'
-import { SessionService } from '@/modules/session/application/session.service'
+import { SessionService } from '@/modules/session/application/services/session.service'
 import {
+  ACCESS_TOKEN_TTL_SECONDS,
   REFRESH_TOKEN_ROTATION_GRACE_MS,
   REFRESH_TOKEN_TTL_MS,
-} from '@/modules/session/application/session.constants'
+} from '@/modules/session/application/constants/session.constants'
 
 const hash = (token: string) => createHash('sha256').update(token).digest('hex')
 
 describe('SessionService', () => {
+  const originalSecret = process.env.SECRET_KEY
+
+  afterEach(() => {
+    if (originalSecret === undefined) {
+      delete process.env.SECRET_KEY
+    } else {
+      process.env.SECRET_KEY = originalSecret
+    }
+  })
+
+  it('uses the configured access token TTL and only signs user and session identifiers', async () => {
+    const secret = 'test-access-token-secret'
+    process.env.SECRET_KEY = secret
+    const create = jest.fn().mockResolvedValue({ id: 'session-id' })
+    const repository = { create } as unknown as SessionRepositoryPort
+    const service = new SessionService(repository)
+
+    const result = await service.createTokenPair(8)
+    const payload = jwt.verify(result.accessToken, secret)
+
+    expect(typeof payload).toBe('object')
+    if (typeof payload === 'string') throw new Error('Expected a JWT payload object.')
+    expect(payload.userId).toBe(8)
+    expect(payload.sid).toBe('session-id')
+    expect(payload.exp! - payload.iat!).toBe(ACCESS_TOKEN_TTL_SECONDS)
+    expect(payload).not.toHaveProperty('role')
+    expect(payload).not.toHaveProperty('email')
+  })
+
   it('stores only a hash of the refresh token and uses an absolute expiry', async () => {
     const create = jest.fn().mockResolvedValue({ id: 'session-1' })
     const repository = { create } as unknown as SessionRepositoryPort

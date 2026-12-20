@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
 import { PrismaModule } from '@/prisma/prisma.module'
-import { SESSION_REPOSITORY } from '../domain/repositories/session.repository.port'
-import { PrismaSessionRepositoryAdapter } from './prisma-session.repository.adapter'
+import { SESSION_REPOSITORY } from '@/modules/session/domain/repositories/session.repository.port'
+import { PrismaSessionRepositoryAdapter } from '@/modules/session/infrastructure/repositories/prisma-session.repository.adapter'
 
 @Module({
   imports: [PrismaModule],

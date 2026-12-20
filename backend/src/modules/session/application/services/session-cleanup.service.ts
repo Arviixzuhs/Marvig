@@ -1,7 +1,7 @@
 import { Logger, Injectable } from '@nestjs/common'
 import { Cron, CronExpression } from '@nestjs/schedule'
-import { SESSION_HISTORY_RETENTION_MS } from './session.constants'
-import { SessionService } from './session.service'
+import { SESSION_HISTORY_RETENTION_MS } from '@/modules/session/application/constants/session.constants'
+import { SessionService } from '@/modules/session/application/services/session.service'
 
 @Injectable()
 export class SessionCleanupService {

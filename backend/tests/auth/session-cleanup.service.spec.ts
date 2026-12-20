@@ -1,6 +1,6 @@
-import { SessionCleanupService } from '@/modules/session/application/session-cleanup.service'
-import { SESSION_HISTORY_RETENTION_MS } from '@/modules/session/application/session.constants'
-import { SessionService } from '@/modules/session/application/session.service'
+import { SessionCleanupService } from '@/modules/session/application/services/session-cleanup.service'
+import { SESSION_HISTORY_RETENTION_MS } from '@/modules/session/application/constants/session.constants'
+import { SessionService } from '@/modules/session/application/services/session.service'
 
 describe('SessionCleanupService', () => {
   it('keeps revoked and expired session history for the retention period', async () => {

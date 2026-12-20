@@ -1,7 +1,7 @@
 import { Module } from '@nestjs/common'
-import { SessionCleanupService } from './session-cleanup.service'
-import { SessionInfrastructureModule } from '../infrastructure/session.infrastructure.module'
-import { SessionService } from './session.service'
+import { SessionCleanupService } from '@/modules/session/application/services/session-cleanup.service'
+import { SessionInfrastructureModule } from '@/modules/session/infrastructure/session.infrastructure.module'
+import { SessionService } from '@/modules/session/application/services/session.service'
 
 @Module({
   imports: [SessionInfrastructureModule],

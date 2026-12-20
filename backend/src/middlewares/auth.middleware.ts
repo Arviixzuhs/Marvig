@@ -1,15 +1,12 @@
 import * as jwt from 'jsonwebtoken'
 import { User } from '@/interfaces/user.interface'
-import { SessionService } from '@/modules/session/application/session.service'
 import { Injectable, NestMiddleware, UnauthorizedException } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
 import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
-  constructor(private readonly sessionService: SessionService) {}
-
-  async use(req: Request, res: Response, next: NextFunction) {
+  use(req: Request, res: Response, next: NextFunction) {
     let token = req.cookies?.accessToken
 
     if (!token) {
@@ -58,19 +55,7 @@ export class AuthMiddleware implements NestMiddleware {
       return next(error)
     }
 
-    try {
-      const isActive = await this.sessionService.isActive(decoded.sid, decoded.userId)
-      if (!isActive) {
-        return res.status(401).json({
-          code: AUTH_ERROR_CODES.SESSION_REVOKED,
-          message: 'La sesión ya no está activa.',
-        })
-      }
-
-      req.user = decoded
-      return next()
-    } catch (error) {
-      return next(error)
-    }
+    req.user = decoded
+    return next()
   }
 }
