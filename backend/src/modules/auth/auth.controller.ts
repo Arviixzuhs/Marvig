@@ -1,12 +1,16 @@
 import { ApiTags } from '@nestjs/swagger'
-import { Response, CookieOptions } from 'express'
+import { Request, Response } from 'express'
 import { LoginDto } from './dto/login.dto'
 import { SigningDto } from './dto/signing.dto'
 import { AuthService } from './auth.service'
 import { GoogleAuthDto } from './dto/google-auth.dto'
 import { ConfirmSigningDto } from './dto/confirm-signin.dto'
 import { PasswordResetCodeRequestDto } from './dto/update-password.dto'
-import { Body, Controller, Post, Res, HttpCode, HttpStatus, Get, Param } from '@nestjs/common'
+import {
+  clearSessionCookies,
+  setSessionCookies,
+} from '@/modules/session/infrastructure/utils/session-cookie.util'
+import { Body, Controller, Post, Res, HttpCode, HttpStatus, Get, Param, Req } from '@nestjs/common'
 
 @ApiTags('auth')
 @Controller('/auth')
@@ -25,20 +29,28 @@ export class AuthController {
   }
 
   @Post('/confirm-signing')
-  async ConfirmSigning(@Body() data: ConfirmSigningDto, @Res({ passthrough: true }) res: Response) {
-    const token = await this.authService.confirmSigning(data)
+  async ConfirmSigning(
+    @Body() data: ConfirmSigningDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const tokens = await this.authService.confirmSigning(data, this.getSessionMetadata(req))
 
-    res.cookie('accessToken', token, this.getCookieOptions())
+    setSessionCookies(res, tokens)
 
     return 'Registro exitoso'
   }
 
   @Post('/login')
   @HttpCode(HttpStatus.OK)
-  async login(@Body() data: LoginDto, @Res({ passthrough: true }) res: Response) {
-    const { token, user } = await this.authService.userLogin(data)
+  async login(
+    @Body() data: LoginDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { user, ...tokens } = await this.authService.userLogin(data, this.getSessionMetadata(req))
 
-    res.cookie('accessToken', token, this.getCookieOptions())
+    setSessionCookies(res, tokens)
 
     return {
       message: 'Inicio de sesión exitoso',
@@ -55,44 +67,36 @@ export class AuthController {
 
   @Post('/google')
   @HttpCode(HttpStatus.OK)
-  async googleAuth(@Body() data: GoogleAuthDto, @Res({ passthrough: true }) res: Response) {
-    const result = await this.authService.googleAuth(data)
+  async googleAuth(
+    @Body() data: GoogleAuthDto,
+    @Req() req: Request,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { user, ...tokens } = await this.authService.googleAuth(
+      data,
+      this.getSessionMetadata(req),
+    )
 
-    res.cookie('accessToken', result.accessToken, this.getCookieOptions())
+    setSessionCookies(res, tokens)
 
-    return result
-  }
-
-  @Post('/logout')
-  @HttpCode(HttpStatus.OK)
-  logout(@Res({ passthrough: true }) res: Response) {
-    const cookieOptions = this.getCookieOptions()
-
-    const { maxAge, ...clearOptions } = cookieOptions
-
-    res.clearCookie('accessToken', clearOptions)
-    res.clearCookie('isLoggedIn', clearOptions)
-
-    return { message: 'Cierre de sesión exitoso' }
+    return { user }
   }
 
   @Post('/change-password-by-code')
   @HttpCode(HttpStatus.OK)
-  async changePasswordByCode(@Body() dto: PasswordResetCodeRequestDto) {
+  async changePasswordByCode(
+    @Body() dto: PasswordResetCodeRequestDto,
+    @Res({ passthrough: true }) res: Response,
+  ) {
     await this.authService.changePasswordByCode(dto)
+    clearSessionCookies(res)
     return { message: 'Contraseña actualizada correctamente.' }
   }
 
-  private getCookieOptions(): CookieOptions {
-    const isProduction = process.env.SERVER_MODE === 'PRODUCTION'
-
+  private getSessionMetadata(req: Request) {
     return {
-      httpOnly: true,
-      secure: isProduction,
-      sameSite: isProduction ? 'none' : 'lax',
-      domain: isProduction ? process.env.DOMAIN : undefined,
-      path: '/',
-      maxAge: 24 * 60 * 60 * 1000,
+      userAgent: req.get('user-agent') || undefined,
+      ipAddress: req.ip,
     }
   }
 }

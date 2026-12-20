@@ -1,5 +1,6 @@
 import { User } from '@/interfaces/user.interface'
 import { UserRole } from '@/common/enums/user-role.enum'
+import { UserRepositoryPort } from '@/modules/user/domain/repositories/user.repository.port'
 import { ReservationPageDto } from '@/modules/reservation/application/dto/reservation-page.dto'
 import { ReservationFilterDto } from '@/modules/reservation/application/dto/reservation-filter.dto'
 import { ReservationRepositoryPort } from '@/modules/reservation/domain/repositories/reservation.repository.port'
@@ -16,6 +17,8 @@ export class FindReservationsUseCase {
   constructor(
     @Inject('ReservationRepository')
     private readonly reservationRepository: ReservationRepositoryPort,
+    @Inject('UserRepository')
+    private readonly userRepository: UserRepositoryPort,
   ) {}
 
   async execute(filters: ReservationFilterDto, user: User): Promise<ReservationPageDto> {
@@ -29,7 +32,10 @@ export class FindReservationsUseCase {
       )
     }
 
-    const isAdmin = user.role === UserRole.ADMIN
+    const currentUser = await this.userRepository.findUser(user.userId)
+    if (!currentUser) throw new UnauthorizedException('El usuario autenticado ya no existe.')
+
+    const isAdmin = currentUser.role === UserRole.ADMIN
 
     if (!isAdmin && filters.userId !== undefined && filters.userId !== user.userId) {
       throw new ForbiddenException(`Acceso denegado. Se requiere el rol ${UserRole.ADMIN}.`)

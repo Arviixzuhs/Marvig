@@ -6,6 +6,7 @@ import { MessageModule } from '@/modules/messages/messages.module'
 import { AppController } from '@/app.controller'
 import { MarvigAIModule } from '@/modules/bot/bot.module'
 import { AuthMiddleware } from '@/middlewares/auth.middleware'
+import { CsrfMiddleware } from '@/middlewares/csrf.middleware'
 import { ChatController } from '@/modules/chat/chat.controller'
 import { UserController } from './modules/user/user.controller'
 import { MarvigAIController } from '@/modules/bot/bot.controller'
@@ -32,6 +33,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
   ],
   controllers: [AppController],
   providers: [
+    CsrfMiddleware,
     {
       provide: APP_GUARD,
       useClass: ThrottlerGuard,
@@ -40,6 +42,7 @@ import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    consumer.apply(CsrfMiddleware).forRoutes('*')
     consumer
       .apply(AuthMiddleware)
       .forRoutes(MarvigAIController, MessageController, ChatController, UserController)

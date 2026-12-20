@@ -1,13 +1,20 @@
 import { UserRole } from '../enums/user-role.enum'
 import { Reflector } from '@nestjs/core'
-import { PrismaService } from '@/prisma/prisma.service'
 import { GqlExecutionContext } from '@nestjs/graphql'
-import { Injectable, CanActivate, ExecutionContext, ForbiddenException } from '@nestjs/common'
+import { UserRepositoryPort } from '@/modules/user/domain/repositories/user.repository.port'
+import {
+  Inject,
+  Injectable,
+  CanActivate,
+  ExecutionContext,
+  ForbiddenException,
+} from '@nestjs/common'
 
 @Injectable()
 export class PermissionGuard implements CanActivate {
   constructor(
-    private readonly prisma: PrismaService,
+    @Inject('UserRepository')
+    private readonly userRepository: UserRepositoryPort,
     private readonly reflector: Reflector,
   ) {}
 
@@ -29,9 +36,7 @@ export class PermissionGuard implements CanActivate {
 
     if (!currentUser) throw new ForbiddenException('No se encontró al usuario en la solicitud.')
 
-    const user = await this.prisma.user.findUnique({
-      where: { id: currentUser.userId },
-    })
+    const user = await this.userRepository.findUser(currentUser.userId)
 
     if (!user || user.role !== requiredRole) {
       throw new ForbiddenException(`Acceso denegado. Se requiere el rol ${requiredRole}.`)

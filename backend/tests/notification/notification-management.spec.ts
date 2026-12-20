@@ -1,7 +1,8 @@
 import { UserRole } from '@/common/enums/user-role.enum'
-import { buildNotification } from '../support/factories'
+import { buildNotification, buildUser } from '../support/factories'
 import { NotificationFilterDto } from '@/modules/notification/application/dto/notification-filter.dto'
 import { NotificationRepositoryPort } from '@/modules/notification/domain/repositories/notification.repository.port'
+import { UserRepositoryPort } from '@/modules/user/domain/repositories/user.repository.port'
 import { FindNotificationsUseCase } from '@/modules/notification/application/usecases/find-notifications.usecase'
 import { MarkNotificationsAsReadUseCase } from '@/modules/notification/application/usecases/mark-notifications-as-read.usecase'
 import { GetUnreadNotificationsCountUseCase } from '@/modules/notification/application/usecases/get-unread-notifications-count.usecase'
@@ -21,11 +22,15 @@ describe('Gestión de notificaciones (C.P-12)', () => {
       const repository = {
         findNotifications: findNotificationsMock,
       } as unknown as jest.Mocked<NotificationRepositoryPort>
-      const useCase = new FindNotificationsUseCase(repository)
+      const userRepository = {
+        findUser: jest.fn().mockResolvedValue(buildUser({ role: UserRole.ADMIN })),
+      } as unknown as jest.Mocked<UserRepositoryPort>
+      const useCase = new FindNotificationsUseCase(repository, userRepository)
 
       const filters = new NotificationFilterDto()
-      const result = await useCase.execute(filters, 7, UserRole.ADMIN)
+      const result = await useCase.execute(filters, 7)
 
+      expect(userRepository.findUser).toHaveBeenCalledWith(7)
       expect(findNotificationsMock).toHaveBeenCalledWith(filters, 7, UserRole.ADMIN)
       expect(result.content).toHaveLength(1)
     })
@@ -37,10 +42,14 @@ describe('Gestión de notificaciones (C.P-12)', () => {
       const repository = {
         markNotificationsAsRead: markNotificationsAsReadMock,
       } as unknown as jest.Mocked<NotificationRepositoryPort>
-      const useCase = new MarkNotificationsAsReadUseCase(repository)
+      const userRepository = {
+        findUser: jest.fn().mockResolvedValue(buildUser({ role: UserRole.ADMIN })),
+      } as unknown as jest.Mocked<UserRepositoryPort>
+      const useCase = new MarkNotificationsAsReadUseCase(repository, userRepository)
 
-      await useCase.execute(7, UserRole.ADMIN)
+      await useCase.execute(7)
 
+      expect(userRepository.findUser).toHaveBeenCalledWith(7)
       expect(markNotificationsAsReadMock).toHaveBeenCalledWith(7, UserRole.ADMIN)
     })
   })
@@ -51,10 +60,14 @@ describe('Gestión de notificaciones (C.P-12)', () => {
       const repository = {
         getUnreadNotificationsCount: getUnreadNotificationsCountMock,
       } as unknown as jest.Mocked<NotificationRepositoryPort>
-      const useCase = new GetUnreadNotificationsCountUseCase(repository)
+      const userRepository = {
+        findUser: jest.fn().mockResolvedValue(buildUser({ role: UserRole.USER })),
+      } as unknown as jest.Mocked<UserRepositoryPort>
+      const useCase = new GetUnreadNotificationsCountUseCase(repository, userRepository)
 
-      const result = await useCase.execute(7, UserRole.USER)
+      const result = await useCase.execute(7)
 
+      expect(userRepository.findUser).toHaveBeenCalledWith(7)
       expect(getUnreadNotificationsCountMock).toHaveBeenCalledWith(7, UserRole.USER)
       expect(result).toBe(3)
     })

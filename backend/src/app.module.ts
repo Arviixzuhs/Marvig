@@ -16,6 +16,7 @@ import { PaymentModule } from '@/modules/payment/payment.module'
 import { GraphQLModule } from '@nestjs/graphql'
 import { EmployeeModule } from '@/modules/employee/employee.module'
 import { AuthMiddleware } from '@/middlewares/auth.middleware'
+import { CsrfMiddleware } from '@/middlewares/csrf.middleware'
 import { ScheduleModule } from '@nestjs/schedule'
 import { ApartmentModule } from '@/modules/apartment/apartment.module'
 import { ThrottlerModule } from '@nestjs/throttler'
@@ -25,6 +26,7 @@ import { ServeStaticModule } from '@nestjs/serve-static'
 import { ReservationModule } from '@/modules/reservation/reservation.module'
 import { GqlThrottlerGuard } from '@/common/guards/gql-throttler.guard'
 import { NotificationModule } from '@/modules/notification/notification.module'
+import { SessionModule } from '@/modules/session/session.module'
 import { VerificationCodeModule } from '@/modules/verificationCode/verificationCode.module'
 import { MiddlewareConsumer, Module, NestModule } from '@nestjs/common'
 
@@ -45,6 +47,7 @@ config()
     NotificationModule,
     ReservationModule,
     VerificationCodeModule,
+    SessionModule,
     ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
       throttlers: [
@@ -86,6 +89,8 @@ config()
   controllers: [AppController],
   providers: [
     AppResolver,
+    AuthMiddleware,
+    CsrfMiddleware,
     {
       provide: APP_GUARD,
       useClass: GqlAuthGuard,
@@ -102,12 +107,15 @@ config()
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer) {
+    consumer.apply(CsrfMiddleware).forRoutes('*')
     consumer
       .apply(AuthMiddleware)
       .exclude(
         '/auth/login',
         '/auth/signing',
         '/auth/google',
+        '/sessions/refresh',
+        '/sessions/logout',
         '/auth/change-password-by-code',
         '/auth/confirm-signing',
         '/auth/validate-signing-token/:token',

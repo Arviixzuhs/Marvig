@@ -8,7 +8,8 @@ import { getFileContent } from '@/utils/getFileContent'
 import { MessageService } from '@/modules/messages/messages.service'
 import { apiTools, tools } from '@/tools'
 import { setDynamicHeaders } from '@/api/apollo-client'
-import { Injectable, Logger } from '@nestjs/common'
+import { userService } from '@/services/user'
+import { Injectable, Logger, UnauthorizedException } from '@nestjs/common'
 import type { ChatCompletionMessageParam } from 'openai/resources/chat/completions'
 
 config()
@@ -50,13 +51,17 @@ export class MarvigAIService {
     const decodedUserMessage = decodeURIComponent(userMessage)
     this.logger.log(`🚀 [ASK] ChatId: ${chatId} | Usuario: ${user.userId}`)
 
+    setDynamicHeaders({ Authorization: `Bearer ${accessToken}` })
+    const currentUser = await userService.findCurrent()
+    if (!currentUser) throw new UnauthorizedException('El usuario autenticado ya no existe.')
+
     const chat = await this.chatService.findBy(chatId, user.userId)
     const shortContext = await this.messageService.findLastContextMessages(
       chatId,
       this.SHORT_CONTEXT_SIZE,
     )
 
-    const systemInstruction = await this.buildSystemInstruction(chat.summary, user.role)
+    const systemInstruction = await this.buildSystemInstruction(chat.summary, currentUser.role)
 
     const messages: ChatCompletionMessageParam[] = [
       { role: 'system', content: systemInstruction },
@@ -68,8 +73,6 @@ export class MarvigAIService {
       ),
       { role: 'user', content: decodedUserMessage },
     ]
-
-    setDynamicHeaders({ Authorization: `Bearer ${accessToken}` })
 
     await this.messageService.create({
       chatId,

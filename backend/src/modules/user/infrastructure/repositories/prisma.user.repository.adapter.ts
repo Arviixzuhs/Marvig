@@ -88,9 +88,15 @@ export class PrismaUserRepositoryAdapter implements UserRepositoryPort {
   }
 
   async updatePassword(userId: number, passwordHash: string): Promise<void> {
-    await this.prisma.user.update({
-      where: { id: userId },
-      data: { password: passwordHash },
+    await this.prisma.$transaction(async (transaction) => {
+      await transaction.user.update({
+        where: { id: userId },
+        data: { password: passwordHash },
+      })
+      await transaction.session.updateMany({
+        where: { userId, revokedAt: null },
+        data: { revokedAt: new Date() },
+      })
     })
   }
 }
