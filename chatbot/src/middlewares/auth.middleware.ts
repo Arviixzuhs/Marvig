@@ -1,5 +1,6 @@
 import { Injectable, NestMiddleware } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
+import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
@@ -14,7 +15,10 @@ export class AuthMiddleware implements NestMiddleware {
     }
 
     if (!token) {
-      return res.status(401).json({ message: 'No token provided' })
+      return res.status(401).json({
+        code: AUTH_ERROR_CODES.NO_ACCESS_TOKEN,
+        message: 'No token provided',
+      })
     }
 
     const backendUrl = process.env.API_URL
@@ -28,13 +32,30 @@ export class AuthMiddleware implements NestMiddleware {
       })
 
       if (response.status === 401) {
-        return res.status(401).json({ message: 'La sesión no es válida o expiró.' })
+        const validationError = (await response.json()) as {
+          code?: unknown
+          message?: unknown
+        }
+
+        return res.status(401).json({
+          code:
+            typeof validationError.code === 'string'
+              ? validationError.code
+              : AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
+          message:
+            typeof validationError.message === 'string'
+              ? validationError.message
+              : 'La sesión no es válida o expiró.',
+        })
       }
       if (!response.ok) return next(new Error(`Session validation failed: ${response.status}`))
 
       const payload = (await response.json()) as { userId?: unknown }
       if (typeof payload.userId !== 'number') {
-        return res.status(401).json({ message: 'La respuesta de autenticación no es válida.' })
+        return res.status(401).json({
+          code: AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
+          message: 'La respuesta de autenticación no es válida.',
+        })
       }
 
       req.user = { userId: payload.userId }
