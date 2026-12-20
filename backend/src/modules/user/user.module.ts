@@ -7,5 +7,6 @@ import { InfrastructureModule } from './infrastructure/infrastructure.module'
   imports: [DomainModule, ApplicationModule, InfrastructureModule],
   controllers: [],
   providers: [],
+  exports: [ApplicationModule],
 })
 export class UserModule {}

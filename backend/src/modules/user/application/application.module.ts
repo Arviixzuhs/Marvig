@@ -43,6 +43,7 @@ config()
     FindUsersUseCase,
     CreateUserUseCase,
     ChangePasswordUseCase,
+    'UserRepository',
   ],
 })
 export class ApplicationModule {}

@@ -45,10 +45,30 @@ export class GqlAuthGuard implements CanActivate {
       }
 
       const decoded = await new Promise<User>((resolve, reject) => {
-        jwt.verify(token, process.env.SECRET_KEY as string, (error, decodedToken) => {
+        const secret = process.env.SECRET_KEY
+        if (!secret) {
+          return reject(new InternalServerErrorException('SECRET_KEY no está configurada.'))
+        }
+
+        jwt.verify(token, secret, { algorithms: ['HS256'] }, (error, decodedToken) => {
           if (error) {
-            return reject(new UnauthorizedException('El token no es válido o ha expirado.'))
+            const message =
+              error instanceof jwt.TokenExpiredError
+                ? 'El access token expiró.'
+                : 'El token no es válido.'
+            return reject(new UnauthorizedException(message))
           }
+
+          if (
+            typeof decodedToken === 'string' ||
+            typeof decodedToken.userId !== 'number' ||
+            typeof decodedToken.sid !== 'string'
+          ) {
+            return reject(
+              new UnauthorizedException('El access token no contiene una sesión válida.'),
+            )
+          }
+
           resolve(decodedToken as User)
         })
       })

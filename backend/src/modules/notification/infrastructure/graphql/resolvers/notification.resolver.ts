@@ -21,17 +21,17 @@ export class NotificationResolver {
     @CurrentUser() user: User,
     @Args('filters') filters: NotificationFilterInput,
   ): Promise<NotificationPageType> {
-    return this.findNotificationsUseCase.execute(filters, user.userId, user.role)
+    return this.findNotificationsUseCase.execute(filters, user.userId)
   }
 
   @Query(() => Number)
   getUnreadNotificationsCount(@CurrentUser() user: User): Promise<number> {
-    return this.getUnreadNotificationsCountUseCase.execute(user.userId, user.role)
+    return this.getUnreadNotificationsCountUseCase.execute(user.userId)
   }
 
   @Mutation(() => String)
   async markNotificationsAsRead(@CurrentUser() user: User): Promise<String> {
-    await this.markNotificationsAsReadUseCase.execute(user.userId, user.role)
+    await this.markNotificationsAsReadUseCase.execute(user.userId)
     return 'Notificaciones leidas correctamente'
   }
 }

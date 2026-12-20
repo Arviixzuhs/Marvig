@@ -1,33 +1,67 @@
-import * as jwt from 'jsonwebtoken'
-import { User } from '@/interfaces/user.interface'
 import { Injectable, NestMiddleware } from '@nestjs/common'
 import { Request, Response, NextFunction } from 'express'
+import { AUTH_ERROR_CODES } from '@/common/constants/auth-error-codes'
 
 @Injectable()
 export class AuthMiddleware implements NestMiddleware {
-  use(req: Request, res: Response, next: NextFunction) {
-    try {
-      let token = req.cookies?.accessToken
+  async use(req: Request, res: Response, next: NextFunction) {
+    let token = req.cookies?.accessToken
 
-      if (!token) {
-        const authHeader = req.headers.authorization
-        if (authHeader && authHeader.startsWith('Bearer ')) {
-          token = authHeader.split(' ')[1]
-        }
+    if (!token) {
+      const authHeader = req.headers.authorization
+      if (authHeader && authHeader.startsWith('Bearer ')) {
+        token = authHeader.slice('Bearer '.length)
       }
+    }
 
-      if (!token) {
-        return res.status(401).json({ message: 'No token provided' })
-      }
-
-      jwt.verify(token, process.env.SECRET_KEY as string, (error, decoded) => {
-        if (!error) {
-          req.user = decoded as User
-        }
-        next()
+    if (!token) {
+      return res.status(401).json({
+        code: AUTH_ERROR_CODES.NO_ACCESS_TOKEN,
+        message: 'No token provided',
       })
+    }
+
+    const backendUrl = process.env.API_URL
+    if (!backendUrl) {
+      return next(new Error('API_URL no está configurada.'))
+    }
+
+    try {
+      const response = await fetch(`${backendUrl}/auth/validate`, {
+        headers: { Authorization: `Bearer ${token}` },
+      })
+
+      if (response.status === 401) {
+        const validationError = (await response.json()) as {
+          code?: unknown
+          message?: unknown
+        }
+
+        return res.status(401).json({
+          code:
+            typeof validationError.code === 'string'
+              ? validationError.code
+              : AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
+          message:
+            typeof validationError.message === 'string'
+              ? validationError.message
+              : 'La sesión no es válida o expiró.',
+        })
+      }
+      if (!response.ok) return next(new Error(`Session validation failed: ${response.status}`))
+
+      const payload = (await response.json()) as { userId?: unknown }
+      if (typeof payload.userId !== 'number') {
+        return res.status(401).json({
+          code: AUTH_ERROR_CODES.INVALID_ACCESS_TOKEN,
+          message: 'La respuesta de autenticación no es válida.',
+        })
+      }
+
+      req.user = { userId: payload.userId }
+      return next()
     } catch (error) {
-      return res.status(500).json({ message: 'Internal server error' })
+      return next(error)
     }
   }
 }
