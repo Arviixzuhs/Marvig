@@ -1,8 +1,8 @@
-import { authApi } from '@/api/axios-client'
+import { sessionService } from '@/modules/session/services'
 
 export const logOut = async () => {
   try {
-    await authApi.post('/auth/logout')
+    await sessionService.logout()
   } catch (error) {
     console.error('Error al cerrar sesión', error)
   }

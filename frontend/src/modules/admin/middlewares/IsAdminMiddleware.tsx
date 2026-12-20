@@ -1,6 +1,6 @@
 import React from 'react'
 import { UserRole } from '@/models/UserModel'
-import { setMyUser } from '@/features/userSlice'
+import { clearMyUser, setMyUser } from '@/features/userSlice'
 import { userService } from '@/services/user'
 import { useDispatch } from 'react-redux'
 import { Outlet, useNavigate } from 'react-router-dom'
@@ -15,16 +15,23 @@ export const IsAdminMiddleware = () => {
     try {
       const data = await userService.findCurrent()
 
-      if (!data || data.role !== UserRole.ADMIN) {
+      if (!data) {
+        dispatch(clearMyUser())
         navigate('/', { replace: true })
         return
       }
 
       dispatch(setMyUser(data))
 
+      if (data.role !== UserRole.ADMIN) {
+        navigate('/', { replace: true })
+        return
+      }
+
       setIsAdminVerified(true)
       setLoading(false)
-    } catch (error) {
+    } catch {
+      dispatch(clearMyUser())
       navigate('/', { replace: true })
     }
   }

@@ -1,40 +1,62 @@
-import { ENV } from '@/constants'
-import axios from 'axios'
-import qs from 'qs'
+import type { AxiosError, AxiosInstance, InternalAxiosRequestConfig } from 'axios'
+import { AUTH_ERROR_CODES } from './auth-constants'
 import toast from 'react-hot-toast'
+import { api, authApi, marvigIA } from './axios-instances'
+import { isConcurrentRefreshError, refreshAccessToken } from '@/modules/session/services/refresh'
+import { SESSION_REFRESH_ENDPOINT } from '@/modules/session/services/session.constants'
 
-export const authApi = axios.create({
-  baseURL: ENV['VITE_SERVER_API'],
-  withCredentials: true,
-})
+export { api, authApi, marvigIA } from './axios-instances'
 
-export const marvigIA = axios.create({
-  baseURL: ENV['VITE_CHATBOT_API'],
-  withCredentials: true,
-  paramsSerializer: (params) =>
-    qs.stringify(params, {
-      encode: false,
-      allowDots: true,
-      arrayFormat: 'repeat',
-    }),
-})
+declare module 'axios' {
+  interface InternalAxiosRequestConfig {
+    _retryAfterRefresh?: boolean
+  }
+}
 
-export const api = axios.create({
-  baseURL: ENV['VITE_SERVER_API'],
-  withCredentials: true,
-  headers: {
-    Authorization: 'Bearer ' + localStorage.getItem('token'),
-  },
-  paramsSerializer: (params) =>
-    qs.stringify(params, {
-      encode: false,
-      allowDots: true,
-      arrayFormat: 'repeat',
-    }),
-})
+const attachRefreshInterceptor = (client: AxiosInstance) => {
+  client.interceptors.response.use(
+    (response) => response,
+    async (error: AxiosError<{ code?: string }>) => {
+      const request = error.config as InternalAxiosRequestConfig | undefined
+      const errorCode = error.response?.data?.code
+      const shouldAttemptRefresh =
+        errorCode === AUTH_ERROR_CODES.ACCESS_TOKEN_EXPIRED ||
+        errorCode === AUTH_ERROR_CODES.NO_ACCESS_TOKEN
+      if (!shouldAttemptRefresh || !request || request._retryAfterRefresh) {
+        return Promise.reject(error)
+      }
+
+      request._retryAfterRefresh = true
+      try {
+        await refreshAccessToken()
+        return client.request(request)
+      } catch (refreshError) {
+        if (
+          errorCode === AUTH_ERROR_CODES.ACCESS_TOKEN_EXPIRED &&
+          !isConcurrentRefreshError(refreshError)
+        ) {
+          window.location.href = '/login'
+        }
+        return Promise.reject(refreshError)
+      }
+    },
+  )
+}
+
+attachRefreshInterceptor(api)
+attachRefreshInterceptor(marvigIA)
 
 // Interceptor para manejar errores y mostrarlos
 const handleError = (error: any) => {
+  if (isConcurrentRefreshError(error) || error.config?.url?.endsWith(SESSION_REFRESH_ENDPOINT)) {
+    return
+  }
+
+  if (error.response?.data?.code === AUTH_ERROR_CODES.SESSION_REVOKED) {
+    window.location.href = '/'
+    return
+  }
+
   if (error.response?.status === 403) {
     window.location.href = '/'
   }
